@@ -8,7 +8,8 @@
 <link rel="canonical" href="https://downlevel.github.io/tsconnect/">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<meta name="theme-color" content="#0D152A">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="preload" href="fonts/gabarito-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="tsconnect">
@@ -36,464 +37,652 @@
 </script>
 
 <style>
-  :root {
-    --bg: #0D152A; --surface: #131D36; --raised: #1C2846; --line: #24324F;
-    --cyan: #01D2FE; --sky: #2798D4; --deep: #2766B3; --pale: #A3E7FC;
-    --text: #E0E7EF; --muted: #9AA8BD; --dim: #66748C;
-    --ok: #3DDC97; --bad: #FF6B6B;
-    --grad: linear-gradient(135deg, var(--cyan) 0%, var(--sky) 55%, var(--deep) 100%);
-    --radius: 14px;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  }
-  * { box-sizing: border-box; }
-  img { max-width: 100%; height: auto; }
-  html { scroll-behavior: smooth; }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  a { color: var(--cyan); }
-  a:hover { color: var(--pale); }
-  code { font-family: var(--mono); font-size: .9em; background: var(--raised); padding: .1em .4em; border-radius: 6px; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-  section { padding: 56px 0; }
-  h1, h2, h3 { line-height: 1.2; margin: 0 0 .5em; letter-spacing: -.01em; }
-  h2 { font-size: 1.85rem; }
-  h3 { font-size: 1.12rem; }
-  .muted { color: var(--muted); }
-  .ts { color: var(--cyan); }
-  .lead-in { max-width: 720px; margin: 0 0 28px; }
+  @font-face { font-family: "Gabarito"; src: url("fonts/gabarito-latin-variable.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+  @font-face { font-family: "Hanken Grotesk"; src: url("fonts/hanken-grotesk-latin-variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "IBM Plex Mono"; src: url("fonts/ibm-plex-mono-latin-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 
-  /* divider in the style of the logo: a line with nodes */
-  .net-rule { display: block; width: 100%; height: 14px; margin: 0; }
+  :root {
+    --ink: #0D152A; --muted: #4A566B; --line: #CBD6DF; --paper: #F3F7F9; --chip: #DFEAF0;
+    --sky: #A3E7FC;
+    /* one color per access level: none, limited, full */
+    --none: #2158AC; --limited: #FFC72E; --full: #F2583E;
+    --on-dark: #D5DEEA; --ok: #5FE0A8; --bad: #FF8F7A;
+    --display: "Gabarito", "Trebuchet MS", sans-serif;
+    --body: "Hanken Grotesk", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  /* base */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.5 var(--body); }
+  h1, h2, h3, p, pre { margin: 0; }
+  h1, h2, h3, summary { font-family: var(--display); font-weight: 700; }
+  h1 { font-weight: 800; font-size: clamp(46px, 5.6vw, 80px); line-height: .96; letter-spacing: -.03em; text-wrap: balance; }
+  h2 { font-size: clamp(34px, 4.2vw, 56px); line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; }
+  a { color: var(--none); }
+  a:hover { color: var(--ink); }
+  :focus-visible { outline: 3px solid var(--none); outline-offset: 3px; }
+  .on-dark :focus-visible { outline-color: #fff; }
+  code, pre { font-family: var(--mono); }
+  p code, td code { font-size: .9em; background: var(--chip); padding: 2px 6px; border-radius: 5px; overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  code.plain { background: none; padding: 0; font-size: .95em; }
+  .nb { white-space: nowrap; }
+  pre { font-size: 14px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 12px; padding: 16px 18px; background: var(--ink); color: #fff; }
+
+  /* layout */
+  .wrap { max-width: 1240px; margin: 0 auto; padding-inline: clamp(20px, 5vw, 60px); }
+  .section > .wrap { padding-block: clamp(60px, 4.8vw, 69px); }
+  .paper { background: var(--paper); }
+  .white { background: #fff; }
+  .sky { background: var(--sky); }
+  .dark { background: var(--ink); color: #fff; }
+  .stack { display: flex; flex-direction: column; gap: clamp(36px, 3.2vw, 46px); }
+  .stack-tight { gap: clamp(32px, 2.8vw, 40px); }
+  .intro { display: flex; flex-direction: column; gap: 18px; }
+  .lead { max-width: 60ch; font-size: 19px; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
+  .sky .lead { color: var(--ink); }
+  .button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--limited); color: var(--ink); font: 600 17px/1.2 var(--display); text-decoration: none; cursor: pointer; }
+  .button:hover { filter: brightness(1.08); color: var(--ink); }
+  .button[hidden] { display: none; }
 
   /* header */
-  header .wrap { display: flex; align-items: center; justify-content: space-between; padding-top: 20px; padding-bottom: 20px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.3rem; color: var(--text); text-decoration: none; letter-spacing: -.01em; }
-  .brand img { width: 36px; height: auto; }
-  .brand:hover { color: var(--text); }
-  nav a { color: var(--muted); text-decoration: none; margin-left: 20px; font-size: .95rem; }
-  nav a:hover { color: var(--text); }
-  @media (max-width: 700px) { nav a:not(.gh) { display: none; } }
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; padding-block: 12px; }
+  .logo { display: flex; align-items: center; gap: 11px; min-height: 44px; color: var(--ink); text-decoration: none; font: 700 25px/1.2 var(--display); }
+  .logo img { display: block; }
+  .nav { display: flex; flex-wrap: wrap; column-gap: 24px; }
+  .nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; font-size: 16px; }
+  .nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
+  .nav .strong { font-weight: 600; }
 
   /* hero */
-  .hero { position: relative; padding-top: 32px; padding-bottom: 24px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 44px; align-items: center; }
-  .hero h1 { font-size: clamp(2rem, 4.4vw, 3.05rem); }
-  .hero h1 em { font-style: normal; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .hero p.lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 28px; }
-  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+  .hero { overflow: hidden; }
+  .hero .wrap { display: flex; flex-wrap: wrap; gap: 0 48px; }
+  .hero-text { flex: .4 1 520px; min-width: 0; padding-block: clamp(44px, 4.8vw, 68px); display: flex; flex-direction: column; gap: 26px; }
+  .hero-lead { max-width: 54ch; font-size: 20px; text-wrap: pretty; }
+  .hero-note { font-size: 16px; }
+  .hero-note a { color: var(--ink); font-weight: 600; }
+  .command { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; max-width: 620px; padding: 12px 12px 12px 20px; border-radius: 16px; background: var(--ink); color: #fff; }
+  .command code { flex: 1 1 220px; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
 
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
-  .btn { display: inline-block; padding: 12px 22px; border-radius: 999px; font-weight: 600; text-decoration: none; }
-  .btn-primary { background: var(--grad); color: #04101F; }
-  .btn-primary:hover { color: #04101F; filter: brightness(1.1); }
-  .btn-secondary { border: 1px solid var(--line); color: var(--text); }
-  .btn-secondary:hover { border-color: var(--sky); color: var(--text); }
-  .tagline { margin-top: 18px; font-size: .9rem; color: var(--dim); }
+  /* keys on the rail: --drop is the string length, --key and --tag the two angles */
+  .rail { flex: 1 1 320px; min-width: 0; margin-right: calc(-1 * clamp(0px, (100vw - 900px) * .13, 80px)); position: relative; display: flex; justify-content: center; gap: clamp(10px, 1.2vw, 18px); }
+  .rail::before { content: ""; position: absolute; top: 0; left: -8px; right: -8px; height: 18px; background: var(--ink); border-radius: 0 0 8px 8px; }
+  .hang { position: relative; flex: 1 1 0; min-width: 0; max-width: 190px; padding-top: var(--drop); transform-origin: 50% 0; }
+  .hang::before { content: ""; position: absolute; top: 0; left: 50%; width: 4px; margin-left: -2px; height: calc(var(--drop) + 3px); background: var(--ink); }
+  .hang-body { position: relative; height: clamp(310px, 30vw, 430px); }
+  .key { position: absolute; top: 30px; left: 50%; width: 58%; margin-left: -29%; transform: rotate(var(--key)); transform-origin: 50% 8%; overflow: visible; fill: var(--ink); }
+  .ring { position: absolute; top: 0; left: 50%; width: 52px; height: 52px; margin-left: -26px; border: 4px solid var(--ink); border-radius: 50%; }
+  .tag { position: absolute; top: 30px; left: 0; right: 0; transform: rotate(var(--tag)); transform-origin: 50% 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px clamp(5px, .7vw, 10px) clamp(5px, .7vw, 10px); border-radius: 34px 34px 20px 20px; background: var(--level); box-shadow: 0 2px 0 var(--ink); }
+  .tag::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--sky); border: 4px solid var(--ink); }
+  .label { align-self: stretch; display: flex; flex-direction: column; gap: 8px; min-height: 104px; padding: 14px clamp(6px, .7vw, 10px) 12px; border-radius: 12px; background: #fff; }
+  .label-name { font: 600 clamp(13px, 1.35vw, 19px)/1.2 var(--mono); }
+  .label-text { font-size: clamp(14px, 1.15vw, 16px); line-height: 1.3; color: var(--muted); }
+  .label-sudo { margin-top: auto; padding-top: 8px; border-top: 1.5px dashed var(--line); font: 13px/1.5 var(--mono); }
+  .is-none { --level: var(--none); }
+  .is-limited { --level: var(--limited); }
+  .is-full { --level: var(--full); }
 
-  /* terminal */
-  .term { background: #070C1A; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 24px 70px rgba(0,0,0,.55); overflow: hidden; min-width: 0; }
-  .term-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
-  .term-bar i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--line); display: inline-block; }
-  .term-bar i:nth-child(1) { border-color: var(--cyan); }
-  .term-bar i:nth-child(2) { border-color: var(--sky); }
-  .term-bar i:nth-child(3) { border-color: var(--deep); }
-  .term-bar span { margin-left: 8px; color: var(--dim); font: 13px var(--mono); }
-  .term pre { margin: 0; padding: 16px 18px; font: 13px/1.55 var(--mono); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; background: none; border-radius: 0; }
-  @media (max-width: 620px) { .term pre { font-size: 12px; padding: 14px; } }
-  .p { color: var(--cyan); }            /* prompt */
-  .c { color: var(--muted); }           /* comment */
-  .k { color: var(--pale); }            /* key */
-  .g { color: var(--ok); }
-  .r { color: var(--bad); }
-  .d { color: var(--dim); }
-  .h { color: var(--cyan); font-weight: 700; }
-  .m { color: #C38BFF; font-weight: 700; }
+  /* what to ask */
+  .asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 30px 56px; }
+  .ask { display: flex; flex-direction: column; gap: 10px; padding-top: 18px; border-top: 2px solid var(--ink); }
+  .ask h3 { font-weight: 600; font-size: 26px; line-height: 1.15; text-wrap: balance; }
+  .ask p, .fact p { color: var(--muted); }
+  .session { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 20px; }
+  .chat { display: flex; flex-direction: column; gap: 20px; padding: clamp(20px, 2.6vw, 34px); border-radius: 20px; background: #fff; font-size: 18px; }
+  .chat h3 { font-size: 22px; color: var(--none); }
+  .chat p { max-width: 56ch; }
+  .chat .you { align-self: flex-end; max-width: 88%; padding: 14px 18px; border-radius: 16px 16px 4px 16px; background: var(--sky); line-height: 1.4; }
+  .chat pre { background: var(--paper); color: var(--ink); }
+  .chat .out { color: var(--muted); }
+  .chat-stop { background: var(--limited); }
+  .chat-stop h3 { color: var(--ink); }
+  .chat-stop .you { background: #fff; }
+  .chat-stop pre { background: var(--ink); color: #fff; }
+  .chat .question { margin-top: auto; font: 700 clamp(30px, 3vw, 42px)/1.05 var(--display); letter-spacing: -.02em; }
 
-  /* cards */
-  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-  @media (max-width: 900px) { .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 620px) { .grid3, .grid2 { grid-template-columns: 1fr; } }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; }
-  .card p { margin: 0; color: var(--muted); }
-  .card ul { margin: 0; padding-left: 1.2em; color: var(--muted); }
-  .card h3 { display: flex; align-items: center; gap: 10px; }
-  .node { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--cyan); }
-  .node.fill { background: var(--sky); border-color: var(--sky); }
-  .node.deep { border-color: var(--deep); }
-  .node.pale { background: var(--pale); border-color: var(--pale); }
-  .card.hl { border-color: var(--sky); }
+  /* access levels */
+  .narrow { max-width: 26ch; }
+  .levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px; }
+  .level { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px 12px 12px; border-radius: 30px 30px 18px 18px; background: var(--level); }
+  .level::before { content: ""; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 5px solid var(--ink); }
+  .level-body { flex: 1; align-self: stretch; display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: 14px; background: #fff; }
+  .level-body h3 { font-size: 28px; line-height: 1.1; }
+  .level-body p { color: var(--muted); }
+  .level-name { font: 600 15px/1.5 var(--mono); }
 
-  /* sudo levels */
-  .levels .card .lvl { font: 600 .8rem var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin-bottom: 6px; }
-  .card code, .bubble code { overflow-wrap: anywhere; }
-  .levels .card p + p { margin-top: 10px; }
+  /* tables */
+  .table-box { overflow-x: auto; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; font-size: clamp(15px, 1.2vw, 17px); line-height: 1.45; }
+  th, td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { padding-block: 12px; border-bottom: 2px solid var(--ink); vertical-align: middle; font: 600 clamp(16px, 1.3vw, 18px)/1.45 var(--display); }
+  tbody th { font-weight: 600; }
+  tbody tr:last-child > * { border-bottom: 0; }
+  .commands tbody th { font-family: var(--mono); font-size: 15px; }
+  .no { color: var(--muted); }
 
-  /* split rows */
-  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 40px; align-items: center; }
-  @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
-  .split ul { color: var(--muted); padding-left: 1.2em; }
-  .split li { margin-bottom: 6px; }
+  /* safety */
+  .flow { display: flex; gap: 14px; }
+  .flow > svg { flex: none; align-self: center; width: 24px; height: 24px; }
+  .step { flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; padding: 20px 22px; border-radius: 16px; background: #fff; font-size: 16px; line-height: 1.45; }
+  .step h3 { font-size: 20px; line-height: 1.15; }
+  .step code { background: none; padding: 0; font-size: 1em; }
+  .step-ask { background: var(--limited); }
+  .step-check { background: var(--ink); color: #fff; }
+  .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 48px 72px; }
+  .rules > div { display: flex; flex-direction: column; gap: 20px; }
+  .rules h3 { padding-bottom: 16px; border-bottom: 2px solid var(--ink); font-size: 32px; line-height: 1.1; }
+  .fact { display: flex; flex-direction: column; gap: 6px; }
+  .fact-title, .facts h3, .rules h4 { margin: 0; font: 600 21px/1.2 var(--display); }
+  .sky .fact p { color: var(--ink); }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 32px 40px; }
 
-  /* chat example */
-  .chat { display: grid; gap: 12px; }
-  .bubble { border-radius: var(--radius); padding: 14px 18px; max-width: 92%; }
-  .bubble.you { background: var(--raised); justify-self: end; }
-  .bubble.ai { background: var(--surface); border: 1px solid var(--line); }
-  .bubble small { display: block; color: var(--dim); font-size: .8rem; margin-bottom: 4px; }
-  .bubble code { background: #070C1A; }
-  .bubble.ask { border-color: var(--sky); }
+  /* live mode */
+  .live { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 48px 72px; align-items: center; }
+  .live-text { display: flex; flex-direction: column; gap: 22px; align-items: flex-start; }
+  .live-text p { max-width: 56ch; line-height: 1.55; color: var(--on-dark); }
+  .live-text .lead { max-width: 60ch; }
+  .live-text code { background: none; padding: 0; color: var(--sky); }
+  .console { display: flex; flex-direction: column; gap: 18px; padding: clamp(18px, 2vw, 28px); border: 10px solid #26324D; border-radius: 22px; background: #050A17; font: 14px/1.55 var(--mono); overflow-wrap: anywhere; }
+  .console-head { padding-bottom: 14px; border-bottom: 1px solid #26324D; color: #B4C1D4; }
+  .console-head strong { color: #fff; }
+  .event { display: flex; flex-direction: column; gap: 4px; transition: opacity .25s; }
+  .event.waiting { opacity: 0; }
+  .event-cmd { font-weight: 600; }
+  .event-cmd span { color: var(--sky); font-weight: 400; }
+  .event-out { white-space: pre-wrap; color: #B4C1D4; }
+  .event-exit { display: flex; align-items: center; gap: 8px; color: var(--ok); }
+  .event-exit.failed { color: var(--bad); }
 
   /* install */
-  .steps { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
-  .steps li { counter-increment: step; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px 18px 66px; position: relative; min-width: 0; }
-  .steps li::before { content: counter(step); position: absolute; left: 18px; top: 15px; width: 32px; height: 32px; border-radius: 50%;
-                      border: 3px solid var(--cyan); color: var(--cyan); font-weight: 700; display: grid; place-items: center; font-size: .9rem; }
-  .steps li:nth-child(2)::before { border-color: var(--sky); color: var(--sky); }
-  .steps li:nth-child(3)::before { border-color: var(--sky); color: var(--sky); }
-  .steps li:nth-child(n+4)::before { border-color: var(--deep); color: #6FA2E8; }
-  pre.code { background: #070C1A; border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; overflow-x: auto; margin: 10px 0 0; font: 14px/1.55 var(--mono); }
-  pre.code code { background: none; padding: 0; font-size: 1em; }
-
-  /* commands */
-  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--dim); font-weight: 600; font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; }
-  td:first-child { white-space: nowrap; }
-  td { color: var(--muted); }
-  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 12px; }
+  .split { display: flex; flex-wrap: wrap; gap: 40px 72px; align-items: flex-start; }
+  .side { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+  .side > p { color: var(--muted); }
+  .needs { display: flex; flex-direction: column; gap: 20px; padding: 26px; border-radius: 20px; background: var(--limited); }
+  .needs h3 { margin-bottom: 6px; font-size: 21px; line-height: 1.5; }
+  .steps, .questions { flex: 2 1 min(560px, 100%); min-width: 0; }
+  .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+  .steps li { counter-increment: step; display: flex; gap: clamp(14px, 2vw, 24px); padding-block: 20px; border-top: 1px solid var(--line); }
+  .steps li::before { content: counter(step); flex: 0 0 clamp(30px, 4vw, 48px); font: 800 clamp(34px, 4vw, 48px)/.9 var(--display); color: var(--none); }
+  .steps li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; line-height: 1.55; }
+  .steps h3 { font-size: 26px; line-height: 1.15; }
+  .steps p { color: var(--muted); }
+  .steps pre { font-size: 15px; padding-inline: 20px; }
 
   /* faq */
-  details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 12px; }
-  summary { cursor: pointer; font-weight: 600; }
-  details[open] summary { margin-bottom: 8px; color: var(--cyan); }
-  details p, details ul { margin: 8px 0 0; color: var(--muted); }
+  .faq { gap: 36px 72px; }
+  .faq .side { gap: 18px; }
+  details { border-top: 1px solid var(--line); }
+  summary { padding-block: 15px; font-weight: 600; font-size: 21px; line-height: 1.25; cursor: pointer; }
+  details p { max-width: 66ch; padding-bottom: 24px; line-height: 1.6; color: var(--muted); }
 
-  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--dim); font-size: .9rem; }
-  footer p { margin: 4px 0; }
-  footer a { color: var(--muted); }
-  .eyebrow { display: inline-block; font: 600 .8rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cyan);
-             border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; margin-bottom: 18px; }
-  /* Claude Code transcript */
-  .cc pre .u { display: inline-block; width: 100%; background: var(--raised); color: var(--text); padding: 2px 8px; margin-left: -8px; border-radius: 6px; }
-  .cc pre .t { color: var(--ok); }
-  .cc pre .s { color: var(--text); }
-  .cc pre b { color: var(--text); font-weight: 700; }
-  .asks .card h3 { font-size: 1.05rem; align-items: flex-start; }
-  .asks .card h3 .node { margin-top: 4px; }
-  .grid2 .card ul li { margin-bottom: 8px; }
-  .grid2 .card ul li:last-child { margin-bottom: 0; }
-  .grid2 .card strong, .split li strong { color: var(--text); }
+  /* footer */
+  footer { color: var(--on-dark); }
+  footer .wrap { display: flex; flex-direction: column; gap: 32px; padding-block: clamp(40px, 3.6vw, 52px); }
+  .closing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 48px; }
+  .closing p { font: 700 clamp(30px, 3.6vw, 46px)/1.05 var(--display); letter-spacing: -.02em; color: #fff; }
+  .closing .button { min-height: 52px; padding: 0 24px; border-radius: 12px; font-size: 19px; font-weight: 700; }
+  .legal { display: flex; flex-direction: column; gap: 8px; max-width: 90ch; padding-top: 24px; border-top: 1px solid #34415E; font-size: 15px; line-height: 1.55; }
+  .legal a { color: #fff; }
+
+  @media (max-width: 900px) {
+    .hang { max-width: 140px; }
+    .key { width: min(58%, 66px); left: 0; right: 0; margin-inline: auto; }
+  }
+  @media (max-width: 370px) {
+    .label { padding-inline: 5px; }
+    .label-name, .label-text, .label-sudo { font-size: 11px; }
+  }
+  @media (max-width: 760px) {
+    .flow { flex-direction: column; }
+    .flow > svg { transform: rotate(90deg); }
+    .step { flex: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+    .hang { animation: sway 1.6s ease-out both; }
+    .hang:nth-child(2) { animation-delay: .12s; }
+    .hang:nth-child(3) { animation-delay: .24s; }
+  }
+  @keyframes sway { 0% { transform: rotate(7deg); } 30% { transform: rotate(-4deg); } 60% { transform: rotate(2deg); } 100% { transform: none; } }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="key" viewBox="0 0 80 330"><path fill-rule="evenodd" d="M40 0a38 38 0 0 1 13 73.700V306L40 322 27 306V292H9V274H27V260H15V242H27V73.700A38 38 0 0 1 40 0ZM40 10a11 11 0 1 0 0 22 11 11 0 0 0 0-22Z"/></symbol>
+</svg>
 
-<header>
-  <div class="wrap">
-    <a class="brand" href="#"><img src="mark.png" alt="" width="36" height="32"><span><span class="ts">ts</span>connect</span></a>
-    <nav>
+<header class="white">
+  <div class="wrap top">
+    <a class="logo" href="#"><img src="mark.png" alt="" width="38" height="34">tsconnect</a>
+    <nav class="nav" aria-label="Main">
       <a href="#ask">What to ask</a>
+      <a href="#sudo">Access</a>
       <a href="#safe">Safety</a>
       <a href="#live">Live mode</a>
       <a href="#install">Install</a>
       <a href="#faq">FAQ</a>
-      <a class="gh" href="https://github.com/downlevel/tsconnect">GitHub</a>
+      <a class="strong" href="https://github.com/downlevel/tsconnect">GitHub</a>
     </nav>
   </div>
 </header>
 
 <main>
-  <div class="wrap hero">
-    <div>
-      <div class="eyebrow">Claude Code skill · over Tailscale</div>
-      <h1>Let Claude work on your <em>home machines</em>, safely</h1>
-      <p class="lead">tsconnect gives Claude access to your Raspberry Pi, NAS and home servers through your Tailscale network. Ask in plain words: Claude checks them, reads logs and configuration, pulls a database to analyze. You decide what it may do on each machine, and it asks before changing anything.</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="#install">Add it to Claude Code</a>
-        <a class="btn btn-secondary" href="https://github.com/downlevel/tsconnect">Source on GitHub</a>
-      </div>
-      <p class="tagline">Free · Open source (MIT) · Claude Code skill + standalone CLI · Python standard library only</p>
-    </div>
-
-    <div class="term cc" role="img" aria-label="Example Claude Code session: the user asks about free space and a service on the Raspberry Pi; Claude runs tsconnect commands and answers; asked to update packages, Claude stops and asks for confirmation">
-      <div class="term-bar"><i></i><i></i><i></i><span>Claude Code — example session</span></div>
-<pre><span class="u">&gt; How much space is left on the raspberry, and is myapp running?</span>
-
-<span class="t">●</span> <b>Bash</b>(tsconnect check homeserver)
-  <span class="d">⎿</span>  homeserver: online · port 22 reachable · ssh ok
-     sudo: only these commands
-<span class="t">●</span> <b>Bash</b>(tsconnect run homeserver -- df -h /)
-  <span class="d">⎿</span>  /dev/mmcblk0p2   59G   21G   36G  37% /
-<span class="t">●</span> <b>Bash</b>(tsconnect run homeserver -- systemctl is-active myapp)
-  <span class="d">⎿</span>  active
-
-<span class="s">●</span> The Raspberry has <b>36 GB free</b> (37% used) and <b>myapp is running</b>.
-
-<span class="u">&gt; Update the packages while you're there.</span>
-
-<span class="s">●</span> That would <b>change the machine</b>, so I'm asking first:
-  <span class="k">sudo apt update &amp;&amp; sudo apt upgrade</span> on homeserver.
-  Its user only has limited sudo, so this also needs a new
-  sudoers rule there. Do you want to go ahead?</pre>
-    </div>
-  </div>
-
-  <svg class="net-rule" viewBox="0 0 1200 14" preserveAspectRatio="none" aria-hidden="true">
-    <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#01D2FE" stop-opacity="0"/><stop offset=".3" stop-color="#01D2FE" stop-opacity=".6"/><stop offset=".7" stop-color="#2766B3" stop-opacity=".6"/><stop offset="1" stop-color="#2766B3" stop-opacity="0"/></linearGradient></defs>
-    <rect x="0" y="6" width="1200" height="2" fill="url(#g1)"/>
-  </svg>
-
-  <section id="ask">
+  <section class="hero sky">
     <div class="wrap">
-      <h2>Just ask Claude</h2>
-      <p class="muted lead-in">Once a machine is registered, you talk about it by name. The skill tells Claude how to reach it, what it is allowed to do there, and what to do when something fails.</p>
-      <div class="grid3 asks">
-        <div class="card"><h3><span class="node"></span>"Is everything OK on the NAS?"</h3><p>Disk space, load, failed services, recent errors in the journal.</p></div>
-        <div class="card"><h3><span class="node fill"></span>"Why did myapp crash last night?"</h3><p>Reads the service status and its logs around that time, and explains what it finds.</p></div>
-        <div class="card"><h3><span class="node pale"></span>"Get the database from the Pi and tell me…"</h3><p>Pulls a consistent copy of the SQLite database, opens it read-only and answers your question.</p></div>
-        <div class="card"><h3><span class="node"></span>"Is the firewall on the Pi set up right?"</h3><p>Reads the firewall rules and open ports, and points out anything unexpected.</p></div>
-        <div class="card"><h3><span class="node deep"></span>"Is the certificate on port 8443 about to expire?"</h3><p>Checks the certificate a service serves and which names it covers.</p></div>
-        <div class="card"><h3><span class="node fill"></span>"Add my new server."</h3><p>Asks what it is for and how much access to give, then prints the block to paste on it.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="safe">
-    <div class="wrap">
-      <h2>Safe by design</h2>
-      <p class="muted lead-in">Giving an AI agent a way into your home network deserves care. tsconnect sets the limits in two places: rules Claude follows, and permissions the machines themselves enforce.</p>
-      <div class="grid2">
-        <div class="card hl">
-          <h3><span class="node"></span>What Claude follows</h3>
-          <ul>
-            <li><strong>Read freely, ask before changing anything.</strong> Installing, restarting, editing configuration: Claude stops and asks, naming the exact command and machine. A yes covers that command only.</li>
-            <li><strong>No workarounds.</strong> If a permission is missing, Claude tells you which rule would be needed instead of trying another way in.</li>
-            <li><strong>Your data stays private.</strong> Copies go to the session scratchpad, are opened read-only and deleted afterwards. Secrets found on the machines are never printed.</li>
-          </ul>
+      <div class="hero-text">
+        <h1>Let Claude work on your home machines, safely</h1>
+        <p class="hero-lead">tsconnect gives Claude access to your Raspberry Pi, NAS and home servers through your Tailscale network. Ask in plain words. You decide what it may do on each machine, and it asks before changing anything.</p>
+        <div class="command on-dark">
+          <code id="install-command">claude plugin install tsconnect <span class="nb">--marketplace</span> downlevel/tsconnect</code>
+          <button class="button" type="button" id="copy" hidden>Copy</button>
         </div>
-        <div class="card">
-          <h3><span class="node deep"></span>What the machines enforce</h3>
-          <ul>
-            <li><strong>A dedicated user and key</strong>, valid only from Tailscale addresses: useless if stolen and taken outside your tailnet.</li>
-            <li><strong>Sudo rules you choose</strong>, checked with <code>visudo</code> and enforced by the machine: if a command isn't allowed, it fails, whatever the agent tries.</li>
-            <li><strong>Only the ports you list</strong> are open to the machine Claude runs on, and nothing in the tailnet can connect back to it.</li>
-          </ul>
+        <p class="hero-note">Claude Code skill and standalone CLI. Free, <a href="https://github.com/downlevel/tsconnect">open source on GitHub</a> (MIT), Python standard library only.</p>
+      </div>
+      <div class="rail" role="img" aria-label="Three keys hanging from a rail, each with a tag: raspberry with no sudo, homeserver with limited sudo, nas with full sudo">
+        <div class="hang is-none" style="--drop: 64px; --key: 13deg; --tag: -3deg">
+          <div class="hang-body">
+            <svg class="key" viewBox="0 0 80 330"><use href="#key"/></svg>
+            <div class="ring"></div>
+            <div class="tag"><div class="label">
+              <div class="label-name">raspberry</div>
+              <div class="label-text">Look, don’t touch</div>
+              <div class="label-sudo">sudo: none</div>
+            </div></div>
+          </div>
+        </div>
+        <div class="hang is-limited" style="--drop: 150px; --key: -12deg; --tag: 3deg">
+          <div class="hang-body">
+            <svg class="key" viewBox="0 0 80 330"><use href="#key"/></svg>
+            <div class="ring"></div>
+            <div class="tag"><div class="label">
+              <div class="label-name">homeserver</div>
+              <div class="label-text">Only what you list</div>
+              <div class="label-sudo">sudo: limited</div>
+            </div></div>
+          </div>
+        </div>
+        <div class="hang is-full" style="--drop: 92px; --key: 11deg; --tag: -2deg">
+          <div class="hang-body">
+            <svg class="key" viewBox="0 0 80 330"><use href="#key"/></svg>
+            <div class="ring"></div>
+            <div class="tag"><div class="label">
+              <div class="label-name">nas</div>
+              <div class="label-text">Administrator</div>
+              <div class="label-sudo">sudo: full</div>
+            </div></div>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="sudo">
-    <div class="wrap">
-      <h2>You choose what Claude can do, machine by machine</h2>
-      <p class="muted lead-in">When you add a machine, <code>tsconnect add</code> prints a block to paste on it: it creates a dedicated user, authorizes the key and installs the sudo rules for the level you pick.</p>
-      <div class="grid3 levels">
-        <div class="card">
-          <div class="lvl">none · default</div>
-          <h3><span class="node pale"></span>Look, don't touch</h3>
+  <section id="ask" class="section paper">
+    <div class="wrap stack">
+      <div class="intro">
+        <h2>Just ask Claude</h2>
+        <p class="lead">Once a machine is registered, you talk about it by name. The skill tells Claude how to reach it, what it is allowed to do there, and what to do when something fails.</p>
+      </div>
+      <div class="asks">
+        <div class="ask">
+          <h3>“Is everything OK on the NAS?”</h3>
+          <p>Disk space, load, failed services, recent errors in the journal.</p>
+        </div>
+        <div class="ask">
+          <h3>“Why did myapp crash last night?”</h3>
+          <p>Reads the service status and its logs around that time, and explains what it finds.</p>
+        </div>
+        <div class="ask">
+          <h3>“Get the database from the Pi and tell me…”</h3>
+          <p>Pulls a consistent copy of the SQLite database, opens it read-only and answers your question.</p>
+        </div>
+        <div class="ask">
+          <h3>“Is the firewall on the Pi set up right?”</h3>
+          <p>Reads the firewall rules and open ports, and points out anything unexpected.</p>
+        </div>
+        <div class="ask">
+          <h3>“Is the certificate on port 8443 about to expire?”</h3>
+          <p>Checks the certificate a service serves and which names it covers.</p>
+        </div>
+        <div class="ask">
+          <h3>“Add my new server.”</h3>
+          <p>Asks what it is for and how much access to give, then prints the block to paste on it.</p>
+        </div>
+      </div>
+      <div class="session">
+        <div class="chat">
+          <h3>Reading: it just does it</h3>
+          <p class="you">How much space is left on homeserver, and is myapp running?</p>
+<pre>tsconnect check homeserver
+<span class="out">online, port 22 reachable, ssh ok</span>
+tsconnect run homeserver -- <span class="nb">df -h /</span>
+<span class="out">/dev/mmcblk0p2  59G  21G  36G  37% /</span>
+tsconnect run homeserver -- systemctl is-active myapp
+<span class="out">active</span></pre>
+          <p>homeserver has <strong>36 GB free</strong> (37% used) and <strong>myapp is running</strong>.</p>
+        </div>
+        <div class="chat chat-stop">
+          <h3>Changing: it stops and asks</h3>
+          <p class="you">Update the packages while you’re there.</p>
+          <p>That would <strong>change the machine</strong>, so I’m asking first:</p>
+<pre>sudo apt update &amp;&amp; sudo apt upgrade</pre>
+          <p>on homeserver. Its user only has limited sudo, so this also needs a new sudoers rule there.</p>
+          <p class="question">Do you want to go ahead?</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sudo" class="section white">
+    <div class="wrap stack stack-tight">
+      <div class="intro">
+        <h2 class="narrow">You choose what Claude can do, machine by machine</h2>
+        <p class="lead">When you add a machine, <code>tsconnect add</code> prints a block to paste on it: it creates a dedicated user, authorizes the key and installs the sudo rules for the level you pick.</p>
+      </div>
+      <div class="levels">
+        <div class="level is-none"><div class="level-body">
+          <div class="level-name">none (default)</div>
+          <h3>Look, don’t touch</h3>
           <p>What a normal user can read: disk space, processes, services, system logs, non-restricted files.</p>
-        </div>
-        <div class="card hl">
-          <div class="lvl">limited</div>
-          <h3><span class="node"></span>Only the commands you list</h3>
-          <p><code>--allow "/usr/sbin/ufw status verbose"</code>, with those exact arguments.</p>
-          <p><code>--sqlite-db /var/lib/myapp/app.db --sqlite-owner myapp</code> to copy one database, through a fixed read-only script.</p>
-        </div>
-        <div class="card">
-          <div class="lvl">full</div>
-          <h3><span class="node deep"></span>Administrator</h3>
-          <p><code>--sudo-full</code>: install, restart, change configuration, always after asking you. Convenient, but whoever got into the machine Claude runs on would own this one too. Use it knowingly.</p>
-        </div>
+        </div></div>
+        <div class="level is-limited"><div class="level-body">
+          <div class="level-name">limited</div>
+          <h3>Only the commands you list</h3>
+          <p><code><span class="nb">--allow</span> "/usr/sbin/ufw status verbose"</code> with those exact arguments.</p>
+          <p><code><span class="nb">--sqlite-db</span> /var/lib/myapp/app.db <span class="nb">--sqlite-owner</span> myapp</code> to copy one database, through a fixed read-only script.</p>
+        </div></div>
+        <div class="level is-full"><div class="level-body">
+          <div class="level-name">full</div>
+          <h3>Administrator</h3>
+          <p><code><span class="nb">--sudo-full</span></code> to install, restart, change configuration, always after asking you.</p>
+          <p>Convenient, but whoever got into the machine Claude runs on would own this one too. Use it knowingly.</p>
+        </div></div>
       </div>
-    </div>
-  </section>
-
-  <section id="live">
-    <div class="wrap split">
-      <div>
-        <h2>Watch Claude work, live</h2>
-        <p class="muted">Set <code>live = true</code> for a machine and run <code>tsconnect-watch</code> on its screen: every command Claude sends shows up there in real time, with its output and a green or red outcome.</p>
-        <ul>
-          <li>See exactly what the agent does on your machine, as it does it.</li>
-          <li>Put the two consoles side by side for a demo.</li>
-          <li>Database and file copies appear as a one-line summary: the data never goes through the log or the screen.</li>
-          <li>Each command also leaves a line in the journal: <code>journalctl -t tsconnect</code>.</li>
-        </ul>
-      </div>
-      <div class="term" role="img" aria-label="tsconnect-watch on the remote machine, showing the commands Claude runs with their output and exit status">
-        <div class="term-bar"><i></i><i></i><i></i><span>homeserver — tsconnect-watch</span></div>
-<pre><span class="m">● tsconnect · homeserver</span>
-<span class="d">  incoming commands over Tailscale as user tsconnect · Ctrl-C to quit</span>
-
-<span class="h">▶ 14:02:11  df -h /</span>
-Filesystem      Size  Used Avail Use% Mounted on
-/dev/mmcblk0p2   59G   21G   36G  37% /
-<span class="g">✔ exit 0 · 0.1 s</span>
-
-<span class="h">▶ 14:02:15  systemctl is-active myapp</span>
-active
-<span class="g">✔ exit 0 · 0.1 s</span>
-
-<span class="h">▶ 14:02:20  consistent copy of database /var/lib/myapp/app.db to the VPS (content hidden)</span>
-<span class="g">✔ exit 0 · 1.3 s</span>
-
-<span class="h">▶ 14:02:31  [root] ufw status verbose</span>
-Status: active
-Default: deny (incoming), allow (outgoing), disabled (routed)
-<span class="g">✔ exit 0 · 0.2 s</span>
-
-<span class="h">▶ 14:02:40  [root] apt upgrade</span>
-sudo: a password is required
-<span class="r">✘ exit 1 · 0.0 s</span></pre>
-      </div>
-    </div>
-  </section>
-
-  <section id="under-the-hood">
-    <div class="wrap split">
-      <div class="term" role="img" aria-label="Terminal: tsconnect check homeserver shows the machine online, SSH working and the exact sudo commands allowed; then a database is copied with an integrity check">
-        <div class="term-bar"><i></i><i></i><i></i><span>myvps — tsconnect</span></div>
-<pre><span class="p">$</span> tsconnect check homeserver
-homeserver: homeserver 100.101.102.103  os=linux  online=<span class="g">yes</span>
-  Tailscale key expiry: disabled
-  port 22: <span class="g">reachable</span>
-  ssh: <span class="g">ok</span>
-    Debian GNU/Linux 12 (bookworm)
-    user: tsconnect (tsconnect adm systemd-journal)
-    <span class="k">sudo: only these commands</span>
-      (root) NOPASSWD: /usr/sbin/ufw status verbose
-      (myapp) NOPASSWD: /usr/local/bin/sqlite-snapshot /var/lib/myapp/app.db
-
-<span class="p">$</span> tsconnect sqlite homeserver /var/lib/myapp/app.db ./app.db --sudo-user myapp
-Copied to app.db (2840 KiB, integrity ok, 7 tables)
-
-<span class="p">$</span> tsconnect run homeserver --sudo -- apt upgrade
-<span class="r">sudo: a password is required</span>
-<span class="c"># not in this machine's sudo rules: the remote side says no</span></pre>
-      </div>
-      <div>
-        <h2>Under the hood: one small CLI</h2>
-        <p class="muted">The skill drives <code>tsconnect</code>, a single Python script with no dependencies. Claude uses it, and so can you, by hand, from cron or from any other agent that can run a shell command.</p>
-        <ul>
-          <li><strong>Plain SSH over Tailscale</strong> with a dedicated key: works with any sshd, no Tailscale SSH rules or browser logins.</li>
-          <li><strong>Never interactive</strong>: an agent can't type a password, so it gets a clear error instead of a stuck session.</li>
-          <li><strong>Every access logged</strong> on the machine Claude runs on, host keys pinned on first connection.</li>
-          <li><strong>Consistent database copies</strong> through SQLite's backup API, integrity-checked before they are kept.</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section id="install">
-    <div class="wrap">
-      <h2>Install</h2>
-      <p class="muted lead-in">Install it where Claude Code runs, for example a VPS or a home server: Linux with Python 3.11+, <code>ssh</code>, <code>tar</code>, <code>openssl</code> and Tailscale. Each machine Claude should reach needs sshd and Tailscale, plus <code>python3</code> for database copies.</p>
-      <ol class="steps">
-        <li>
-          <strong>Install the plugin in Claude Code</strong>, one command (Claude Code 2.1.292+):
-<pre class="code"><code>claude plugin install tsconnect --marketplace downlevel/tsconnect</code></pre>
-          Your machine list and access log live in <code>~/.config/tsconnect/</code> and survive updates (<code>claude plugin update tsconnect@tsconnect</code>). Prefer a plain clone? See the <a href="https://github.com/downlevel/tsconnect#without-the-plugin-system">README</a>.
-        </li>
-        <li>
-          <strong>Add the tag to your Tailscale policy</strong>, in the <a href="https://login.tailscale.com/admin/acls">admin console</a>. <code>tsconnect acl</code> prints the <code>tagOwners</code>, <code>hosts</code> and <code>grants</code> to merge in. The grants replace the default "everyone reaches everything" rule.
-        </li>
-        <li>
-          <strong>Join the tailnet as a tagged, shielded node</strong>
-<pre class="code"><code>sudo tailscale up --hostname=myvps --advertise-tags=tag:vps --shields-up --accept-dns=false</code></pre>
-          Then ask Claude to <em>“create the tsconnect key and run tsconnect doctor”</em>.
-        </li>
-        <li>
-          <strong>Add your first machine.</strong> Ask Claude <em>"add my raspberry to tsconnect"</em>: it will ask what the machine is for and how much access to give. Or do it yourself, then paste the printed block on the machine:
-<pre class="code"><code>tsconnect add homeserver --purpose "Home server" --ports 8443 \
-    --allow "/usr/sbin/ufw status verbose" \
-    --sqlite-db /var/lib/myapp/app.db --sqlite-owner myapp</code></pre>
-        </li>
-        <li>
-          <strong>Talk to it.</strong> In Claude Code: <em>"connect to homeserver and check that everything is fine"</em>, or type <code>/tsconnect</code>.
-        </li>
-      </ol>
-      <p class="muted" style="margin-top:20px">Step-by-step details, including how to install Tailscale on Debian and Ubuntu, are in the <a href="https://github.com/downlevel/tsconnect#readme">README</a>.</p>
-    </div>
-  </section>
-
-  <section id="commands">
-    <div class="wrap">
-      <h2>Commands</h2>
-      <p class="muted lead-in">What Claude runs on your behalf, and what you can run yourself.</p>
-      <div class="table-wrap">
+      <div class="table-box">
         <table>
-          <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+          <thead><tr><th scope="col" style="width: 37%">What you ask for</th><th scope="col" style="width: 15%">none</th><th scope="col" style="width: 26%">limited</th><th scope="col" style="width: 22%">full</th></tr></thead>
           <tbody>
-            <tr><td><code>doctor</code></td><td>Checks the local setup: Tailscale, tag, shields-up, key, registry</td></tr>
-            <tr><td><code>status</code></td><td>Machines visible in the tailnet, online state, Tailscale key expiry</td></tr>
-            <tr><td><code>hosts</code></td><td>Registered machines, with state and purpose</td></tr>
-            <tr><td><code>check HOST</code></td><td>Tailscale ping, SSH port, login, system, user, what sudo allows</td></tr>
-            <tr><td><code>run HOST [--sudo] -- CMD</code></td><td>Runs a command (or <code>--sudo-user USER</code>, <code>--timeout S</code>)</td></tr>
-            <tr><td><code>pull HOST PATH DEST</code></td><td>Copies a file or folder (tar over SSH)</td></tr>
-            <tr><td><code>sqlite HOST DB DEST</code></td><td>Consistent copy of a SQLite database (backup API), integrity-checked</td></tr>
-            <tr><td><code>tls HOST PORT</code></td><td>Certificate served on a port, and which Tailscale names it covers</td></tr>
-            <tr><td><code>add ALIAS …</code></td><td>Registers a machine and prints the block to paste there</td></tr>
-            <tr><td><code>acl</code></td><td>Policy rules (tag, hosts, grants) generated from <code>hosts.toml</code></td></tr>
-            <tr><td><code>key</code></td><td>Creates or shows the dedicated SSH key and its <code>authorized_keys</code> line</td></tr>
-            <tr><td><code>install-watch HOST</code></td><td>Installs <code>tsconnect-watch</code> on the machine (live mode)</td></tr>
-            <tr><td><code>helper</code> · <code>watch-script</code></td><td>Print the remote scripts, to review or install by hand</td></tr>
+          <tr><th scope="row">Disk space, services, system logs</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">Firewall rules</th><td class="no">No</td><td>If you listed it</td><td>Yes</td></tr>
+          <tr><th scope="row">A copy of an app’s database</th><td class="no">No</td><td>If you listed it</td><td>Yes</td></tr>
+          <tr><th scope="row">Install, restart, change configuration</th><td class="no">No</td><td>If you listed it, after asking</td><td>After asking</td></tr>
           </tbody>
         </table>
       </div>
     </div>
   </section>
 
-  <section id="faq">
-    <div class="wrap">
-      <h2>FAQ</h2>
+  <section id="safe" class="section sky">
+    <div class="wrap stack">
+      <div class="intro">
+        <h2>Two locks, not one</h2>
+        <p class="lead">Giving an AI agent a way into your home network deserves care. tsconnect sets the limits in two places: rules Claude follows, and permissions the machines themselves enforce.</p>
+      </div>
+      <div class="flow">
+        <div class="step">
+          <h3>The request</h3>
+          <p><code>sudo apt upgrade</code> on homeserver</p>
+        </div>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
+        <div class="step step-ask">
+          <h3>First lock: Claude asks you</h3>
+          <p>It names the exact command and machine. No yes, no change.</p>
+        </div>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
+        <div class="step step-check">
+          <h3>Second lock: the machine checks</h3>
+          <p>Not in its sudo rules, so it fails:<br><code>sudo: a password is required</code></p>
+        </div>
+      </div>
+      <div class="rules">
+        <div>
+          <h3>What Claude follows</h3>
+          <div class="fact">
+            <h4>Read freely, ask before changing anything</h4>
+            <p>Installing, restarting, editing configuration: Claude stops and asks. A yes covers that command only.</p>
+          </div>
+          <div class="fact">
+            <h4>No workarounds</h4>
+            <p>If a permission is missing, Claude tells you which rule would be needed instead of trying another way in.</p>
+          </div>
+          <div class="fact">
+            <h4>Your data stays private</h4>
+            <p>Copies go to the session scratchpad, are opened read-only and deleted afterwards. Secrets found on the machines are never printed.</p>
+          </div>
+        </div>
+        <div>
+          <h3>What the machines enforce</h3>
+          <div class="fact">
+            <h4>A dedicated user and key</h4>
+            <p>Valid only from Tailscale addresses: useless if stolen and taken outside your tailnet.</p>
+          </div>
+          <div class="fact">
+            <h4>Sudo rules you choose</h4>
+            <p>Checked with <code class="plain">visudo</code> and enforced by the machine: if a command isn’t allowed, it fails, whatever the agent tries.</p>
+          </div>
+          <div class="fact">
+            <h4>Only the ports you list</h4>
+            <p>They are open to the machine Claude runs on, and nothing in the tailnet can connect back to it.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-      <details>
-        <summary>Is it safe to give Claude access to my home machines?</summary>
-        <p>As safe as the permissions you grant. By default Claude can only read what a normal user reads. Anything beyond that is an explicit sudo rule on that machine, which the machine enforces, not the agent. On top of that, the skill makes Claude ask before any change and forbids workarounds. Start with the default level and widen it only where you need to.</p>
-      </details>
+  <section id="live" class="section dark on-dark">
+    <div class="wrap live">
+      <div class="live-text">
+        <h2>Watch Claude work, live</h2>
+        <p class="lead">Set <code>live = true</code> for a machine and run <code>tsconnect-watch</code> on its screen: every command Claude sends shows up there in real time, with its output and a green or red outcome.</p>
+        <p>Database and file copies appear as a one-line summary: the data never goes through the log or the screen. Each command also leaves a line in the journal: <code>journalctl -t tsconnect</code></p>
+        <button class="button" type="button" id="replay" hidden>Replay the session</button>
+      </div>
+      <div class="console" role="group" aria-label="Example of tsconnect-watch on homeserver">
+        <div class="console-head"><strong>tsconnect, homeserver</strong><br>incoming commands over Tailscale as user tsconnect</div>
+        <div class="event">
+          <div class="event-cmd"><span>14:02:11</span>&nbsp; df -h /</div>
+          <div class="event-out">Filesystem      Size  Used Avail Use% Mounted on
+/dev/mmcblk0p2   59G   21G   36G  37% /</div>
+          <div class="event-exit"><svg aria-hidden="true" viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l4 4 8-9"/></svg>exit 0, 0.1 s</div>
+        </div>
+        <div class="event">
+          <div class="event-cmd"><span>14:02:15</span>&nbsp; systemctl is-active myapp</div>
+          <div class="event-out">active</div>
+          <div class="event-exit"><svg aria-hidden="true" viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l4 4 8-9"/></svg>exit 0, 0.1 s</div>
+        </div>
+        <div class="event">
+          <div class="event-cmd"><span>14:02:20</span>&nbsp; consistent copy of database /var/lib/myapp/app.db</div>
+          <div class="event-out">to the VPS (content hidden)</div>
+          <div class="event-exit"><svg aria-hidden="true" viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l4 4 8-9"/></svg>exit 0, 1.3 s</div>
+        </div>
+        <div class="event">
+          <div class="event-cmd"><span>14:02:31</span>&nbsp; [root] ufw status verbose</div>
+          <div class="event-out">Status: active
+Default: deny (incoming), allow (outgoing), disabled (routed)</div>
+          <div class="event-exit"><svg aria-hidden="true" viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l4 4 8-9"/></svg>exit 0, 0.2 s</div>
+        </div>
+        <div class="event">
+          <div class="event-cmd"><span>14:02:40</span>&nbsp; [root] apt upgrade</div>
+          <div class="event-out">sudo: a password is required</div>
+          <div class="event-exit failed"><svg aria-hidden="true" viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l10 10M14 4L4 14"/></svg>exit 1, 0.0 s</div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-      <details>
-        <summary>What happens if the machine running Claude is compromised?</summary>
-        <p>The attacker gets what you granted, no more: the ports opened to its tag, and on each machine what its sudoers allows. The key cannot be used from outside the tailnet, and you can revoke it in one place. Full sudo is the exception, which is why it is opt-in per machine.</p>
-      </details>
+  <section id="install" class="section paper">
+    <div class="wrap split">
+      <div class="side">
+        <h2>Install</h2>
+        <p class="lead">Install it where Claude Code runs, for example a VPS or a home server.</p>
+        <div class="needs">
+          <div><h3>Where Claude Code runs</h3><p>Linux with Python 3.11+, ssh, tar, openssl and Tailscale.</p></div>
+          <div><h3>On each machine</h3><p>sshd and Tailscale, plus python3 for database copies.</p></div>
+        </div>
+        <p>Step-by-step details, including how to install Tailscale on Debian and Ubuntu, are in the <a href="https://github.com/downlevel/tsconnect#readme">README</a>.</p>
+      </div>
+      <ol class="steps">
+        <li><div>
+          <h3>Install the plugin in Claude Code</h3>
+          <p>One command, Claude Code 2.1.292 or later.</p>
+          <pre>claude plugin install tsconnect <span class="nb">--marketplace</span> downlevel/tsconnect</pre>
+          <p>Your machine list and access log live in <code>~/.config/tsconnect/</code> and survive updates. Prefer a plain clone? See the <a href="https://github.com/downlevel/tsconnect#without-the-plugin-system">README</a>.</p>
+        </div></li>
+        <li><div>
+          <h3>Add the tag to your Tailscale policy</h3>
+          <p>In the <a href="https://login.tailscale.com/admin/acls">admin console</a>. <code>tsconnect acl</code> prints the <code>tagOwners</code>, <code>hosts</code> and <code>grants</code> to merge in. The grants replace the default “everyone reaches everything” rule.</p>
+        </div></li>
+        <li><div>
+          <h3>Join the tailnet as a tagged, shielded node</h3>
+          <pre>sudo tailscale up <span class="nb">--hostname=myvps</span> <span class="nb">--advertise-tags=tag:vps</span> <span class="nb">--shields-up</span> <span class="nb">--accept-dns=false</span></pre>
+          <p>Then ask Claude to “create the tsconnect key and run tsconnect doctor”.</p>
+        </div></li>
+        <li><div>
+          <h3>Add your first machine</h3>
+          <p>Ask Claude “add my raspberry to tsconnect”: it will ask what the machine is for and how much access to give. Or do it yourself, then paste the printed block on the machine:</p>
+          <pre>tsconnect add homeserver <span class="nb">--purpose</span> "Home server" <span class="nb">--ports</span> 8443 \
+  <span class="nb">--allow</span> "/usr/sbin/ufw status verbose" \
+  <span class="nb">--sqlite-db</span> /var/lib/myapp/app.db <span class="nb">--sqlite-owner</span> myapp</pre>
+        </div></li>
+        <li><div>
+          <h3>Talk to it</h3>
+          <p>In Claude Code: “connect to homeserver and check that everything is fine”, or type <code>/tsconnect</code>.</p>
+        </div></li>
+      </ol>
+    </div>
+  </section>
 
-      <details>
-        <summary>Does my data get sent anywhere?</summary>
-        <p>Command output and the files Claude reads become part of your Claude Code session, like any other file it opens. The skill tells Claude to keep copies in the session scratchpad, open them read-only, delete them afterwards and never send them to other services. Choose what Claude may read with the sudo level.</p>
-      </details>
+  <section id="under-the-hood" class="section white">
+    <div class="wrap stack stack-tight">
+      <div class="intro">
+        <h2>Under the hood: one small CLI</h2>
+        <p class="lead">The skill drives <code>tsconnect</code>, a single Python script with no dependencies. Claude uses it, and so can you, by hand, from cron or from any other agent that can run a shell command.</p>
+      </div>
+      <div class="facts">
+          <div class="fact">
+            <h3>Plain SSH over Tailscale</h3>
+            <p>With a dedicated key: works with any sshd, no Tailscale SSH rules or browser logins.</p>
+          </div>
+          <div class="fact">
+            <h3>Never interactive</h3>
+            <p>An agent can’t type a password, so it gets a clear error instead of a stuck session.</p>
+          </div>
+          <div class="fact">
+            <h3>Every access logged</h3>
+            <p>On the machine Claude runs on, with host keys pinned on first connection.</p>
+          </div>
+          <div class="fact">
+            <h3>Consistent database copies</h3>
+            <p>Through SQLite’s backup API, integrity-checked before they are kept.</p>
+          </div>
+      </div>
+      <div class="table-box" id="commands">
+        <table class="commands">
+          <thead><tr><th scope="col" style="width: 34%">Command</th><th scope="col">What it does</th></tr></thead>
+          <tbody>
+          <tr><th scope="row">doctor</th><td>Checks the local setup: Tailscale, tag, shields-up, key, registry</td></tr>
+          <tr><th scope="row">status</th><td>Machines visible in the tailnet, online state, Tailscale key expiry</td></tr>
+          <tr><th scope="row">hosts</th><td>Registered machines, with state and purpose</td></tr>
+          <tr><th scope="row">check HOST</th><td>Tailscale ping, SSH port, login, system, user, what sudo allows</td></tr>
+          <tr><th scope="row">run HOST <span class="nb">[--sudo]</span> -- CMD</th><td>Runs a command (or <code><span class="nb">--sudo-user</span> USER</code>, <code><span class="nb">--timeout</span> S</code>)</td></tr>
+          <tr><th scope="row">pull HOST PATH DEST</th><td>Copies a file or folder (tar over SSH)</td></tr>
+          <tr><th scope="row">sqlite HOST DB DEST</th><td>Consistent copy of a SQLite database (backup API), integrity-checked</td></tr>
+          <tr><th scope="row">tls HOST PORT</th><td>Certificate served on a port, and which Tailscale names it covers</td></tr>
+          <tr><th scope="row">add ALIAS …</th><td>Registers a machine and prints the block to paste there</td></tr>
+          <tr><th scope="row">acl</th><td>Policy rules (tag, hosts, grants) generated from <code>hosts.toml</code></td></tr>
+          <tr><th scope="row">key</th><td>Creates or shows the dedicated SSH key and its <code>authorized_keys</code> line</td></tr>
+          <tr><th scope="row"><span class="nb">install-watch</span> HOST</th><td>Installs <code><span class="nb">tsconnect-watch</span></code> on the machine (live mode)</td></tr>
+          <tr><th scope="row">helper, <span class="nb">watch-script</span></th><td>Print the remote scripts, to review or install by hand</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-      <details>
-        <summary>Why not just use Tailscale SSH?</summary>
-        <p>Tailscale SSH is great for people. In <code>check</code> mode it asks for a browser login, which blocks an agent; without it, access is governed by tailnet-wide rules. tsconnect uses plain sshd with a dedicated key, so it works on any machine, never waits for a human, and each machine's own sudoers decides what is allowed.</p>
-      </details>
-
-      <details>
-        <summary>Does it need anything installed on the remote machines?</summary>
-        <p>Only sshd, Tailscale and a user. <code>python3</code> is needed for database copies, and <code>tsconnect-watch</code> only if you want live mode. No agent or daemon runs there.</p>
-      </details>
-
-      <details>
-        <summary>Can I use it without Claude?</summary>
-        <p>Yes. The CLI works on its own: by hand, from cron, or from any agent that can run shell commands. The skill only adds the instructions for Claude.</p>
-      </details>
-
-      <details>
-        <summary>Does it work with Headscale?</summary>
-        <p>It should, since it only uses the <code>tailscale</code> CLI and plain SSH, but it has not been tested. The policy snippet printed by <code>tsconnect acl</code> may need adapting. Reports are welcome.</p>
-      </details>
-
-      <p class="muted">Found a bug or have an idea? <a href="https://github.com/downlevel/tsconnect/issues">Open an issue</a>.</p>
+  <section id="faq" class="section paper">
+    <div class="wrap split faq">
+      <div class="side">
+        <h2>FAQ</h2>
+        <p class="lead">Found a bug or have an idea? <a href="https://github.com/downlevel/tsconnect/issues">Open an issue</a>.</p>
+      </div>
+      <div class="questions">
+        <details>
+          <summary>Is it safe to give Claude access to my home machines?</summary>
+          <p>As safe as the permissions you grant. By default Claude can only read what a normal user reads. Anything beyond that is an explicit sudo rule on that machine, which the machine enforces, not the agent. On top of that, the skill makes Claude ask before any change and forbids workarounds. Start with the default level and widen it only where you need to.</p>
+        </details>
+        <details>
+          <summary>What happens if the machine running Claude is compromised?</summary>
+          <p>The attacker gets what you granted, no more: the ports opened to its tag, and on each machine what its sudoers allows. The key cannot be used from outside the tailnet, and you can revoke it in one place. Full sudo is the exception, which is why it is opt-in per machine.</p>
+        </details>
+        <details>
+          <summary>Does my data get sent anywhere?</summary>
+          <p>Command output and the files Claude reads become part of your Claude Code session, like any other file it opens. The skill tells Claude to keep copies in the session scratchpad, open them read-only, delete them afterwards and never send them to other services. Choose what Claude may read with the sudo level.</p>
+        </details>
+        <details>
+          <summary>Why not just use Tailscale SSH?</summary>
+          <p>Tailscale SSH is great for people. In <code>check</code> mode it asks for a browser login, which blocks an agent; without it, access is governed by tailnet-wide rules. tsconnect uses plain sshd with a dedicated key, so it works on any machine, never waits for a human, and each machine’s own sudoers decides what is allowed.</p>
+        </details>
+        <details>
+          <summary>Does it need anything installed on the remote machines?</summary>
+          <p>Only sshd, Tailscale and a user. <code>python3</code> is needed for database copies, and <code><span class="nb">tsconnect-watch</span></code> only if you want live mode. No agent or daemon runs there.</p>
+        </details>
+        <details>
+          <summary>Can I use it without Claude?</summary>
+          <p>Yes. The CLI works on its own: by hand, from cron, or from any agent that can run shell commands. The skill only adds the instructions for Claude.</p>
+        </details>
+        <details>
+          <summary>Does it work with Headscale?</summary>
+          <p>It should, since it only uses the <code>tailscale</code> CLI and plain SSH, but it has not been tested. The policy snippet printed by <code>tsconnect acl</code> may need adapting. Reports are welcome.</p>
+        </details>
+      </div>
     </div>
   </section>
 </main>
 
-<footer>
+<footer class="dark on-dark">
   <div class="wrap">
-    <p><span class="ts">ts</span>connect is free and open source under the <a href="https://github.com/downlevel/tsconnect/blob/main/LICENSE">MIT license</a>.</p>
-    <p>tsconnect is an independent project, not affiliated with or endorsed by Anthropic or Tailscale Inc. Claude and Claude Code are trademarks of Anthropic, PBC; Tailscale is a trademark of Tailscale Inc.</p>
+    <div class="closing">
+      <p>Hand Claude its first key</p>
+      <a class="button" href="#install">Add it to Claude Code</a>
+    </div>
+    <div class="legal">
+      <p>tsconnect is free and open source under the <a href="https://github.com/downlevel/tsconnect/blob/main/LICENSE">MIT license</a>.</p>
+      <p>tsconnect is an independent project, not affiliated with or endorsed by Anthropic or Tailscale Inc. Claude and Claude Code are trademarks of Anthropic, PBC; Tailscale is a trademark of Tailscale Inc.</p>
+    </div>
   </div>
 </footer>
 
+<script>
+// The page works without JavaScript: these two buttons only appear when it runs.
+(function () {
+  var copy = document.getElementById('copy');
+  if (navigator.clipboard) {
+    var reset;
+    copy.hidden = false;
+    copy.addEventListener('click', function () {
+      navigator.clipboard.writeText(document.getElementById('install-command').textContent).then(function () {
+        copy.textContent = 'Copied';
+        clearTimeout(reset);
+        reset = setTimeout(function () { copy.textContent = 'Copy'; }, 1800);
+      }, function () {});
+    });
+  }
+
+  var replay = document.getElementById('replay');
+  var events = document.querySelectorAll('.event');
+  var timer;
+  replay.hidden = false;
+  replay.addEventListener('click', function () {
+    var next = 0;
+    clearInterval(timer);
+    events.forEach(function (e) { e.classList.add('waiting'); });
+    timer = setInterval(function () {
+      events[next++].classList.remove('waiting');
+      if (next === events.length) clearInterval(timer);
+    }, 800);
+  });
+})();
+</script>
 </body>
 </html>
