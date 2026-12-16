@@ -1,0 +1,4 @@
+# Registro locale delle macchine e stato (known_hosts, log): restano su questa macchina.
+hosts.toml
+state/
+__pycache__/

@@ -1,0 +1,15 @@
+# Macchine raggiungibili con tsconnect. Copia in hosts.toml (non versionato).
+# Niente segreti qui: solo nomi, utenti e scopo.
+
+# Tag Tailscale con cui questa macchina entra nella tailnet (vedi `tsconnect acl`).
+tag = "tag:vps"
+
+[hosts.homeserver]
+tailscale = "homeserver"      # nome nella tailnet (HostName o nome MagicDNS)
+user = "tsconnect"            # utente SSH dedicato (creato dal blocco di `tsconnect add`)
+purpose = "Server di casa: app web e relativo database"
+ports = [22, 8443]            # porte che l'ACL apre alla VPS: 22 per SSH, 8443 per verificare il certificato
+live = true                   # mostra i comandi sulla macchina (tsconnect-watch)
+sudo = "limited"              # none | limited | full: cosa può fare l'utente con sudo
+sqlite_helper = "/usr/local/bin/sqlite-snapshot"
+notes = "DB in /var/lib/myapp/app.db, servizio systemd 'myapp'"
