@@ -1,4 +1,8 @@
+<p align="center"><img src="docs/mark.png" alt="tsconnect logo" width="120"></p>
+
 # tsconnect
+
+**Website: <https://downlevel.github.io/tsconnect/>**
 
 Lets one machine, for example a VPS, reach the other machines in its Tailscale network
 (Raspberry Pi, NAS, PCs, other servers). It connects over SSH to inspect them, read

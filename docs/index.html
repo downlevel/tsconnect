@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tsconnect — Safe SSH into your Tailscale tailnet, for you and your AI agent</title>
+<meta name="description" content="tsconnect lets a server or VPS reach the machines in your Tailscale tailnet over SSH: check them, run commands, copy files and consistent SQLite snapshots. Never interactive, least-privilege sudo, every access logged. CLI + Claude Code skill. Free, open source.">
+<link rel="canonical" href="https://downlevel.github.io/tsconnect/">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#0D152A">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tsconnect">
+<meta property="og:title" content="tsconnect — Safe SSH into your Tailscale tailnet">
+<meta property="og:description" content="Let a VPS or an AI agent reach your Raspberry Pi, NAS and home servers over Tailscale: dedicated key, least-privilege sudo, every access logged. CLI + Claude Code skill.">
+<meta property="og:url" content="https://downlevel.github.io/tsconnect/">
+<meta property="og:image" content="https://downlevel.github.io/tsconnect/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "tsconnect",
+  "description": "Command-line tool and Claude Code skill to reach the machines in a Tailscale tailnet over SSH, non-interactively and with least-privilege sudo.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Linux",
+  "url": "https://downlevel.github.io/tsconnect/",
+  "codeRepository": "https://github.com/downlevel/tsconnect",
+  "license": "https://opensource.org/licenses/MIT",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+
+<style>
+  :root {
+    --bg: #0D152A; --surface: #131D36; --raised: #1C2846; --line: #24324F;
+    --cyan: #01D2FE; --sky: #2798D4; --deep: #2766B3; --pale: #A3E7FC;
+    --text: #E0E7EF; --muted: #9AA8BD; --dim: #66748C;
+    --ok: #3DDC97; --bad: #FF6B6B;
+    --grad: linear-gradient(135deg, var(--cyan) 0%, var(--sky) 55%, var(--deep) 100%);
+    --radius: 14px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  img { max-width: 100%; height: auto; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--cyan); }
+  a:hover { color: var(--pale); }
+  code { font-family: var(--mono); font-size: .9em; background: var(--raised); padding: .1em .4em; border-radius: 6px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  section { padding: 56px 0; }
+  h1, h2, h3 { line-height: 1.2; margin: 0 0 .5em; letter-spacing: -.01em; }
+  h2 { font-size: 1.85rem; }
+  h3 { font-size: 1.12rem; }
+  .muted { color: var(--muted); }
+  .ts { color: var(--cyan); }
+  .lead-in { max-width: 720px; margin: 0 0 28px; }
+
+  /* divider in the style of the logo: a line with nodes */
+  .net-rule { display: block; width: 100%; height: 14px; margin: 0; }
+
+  /* header */
+  header .wrap { display: flex; align-items: center; justify-content: space-between; padding-top: 20px; padding-bottom: 20px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.3rem; color: var(--text); text-decoration: none; letter-spacing: -.01em; }
+  .brand img { width: 36px; height: auto; }
+  .brand:hover { color: var(--text); }
+  nav a { color: var(--muted); text-decoration: none; margin-left: 20px; font-size: .95rem; }
+  nav a:hover { color: var(--text); }
+  @media (max-width: 700px) { nav a:not(.gh) { display: none; } }
+
+  /* hero */
+  .hero { position: relative; padding-top: 32px; padding-bottom: 24px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 44px; align-items: center; }
+  .hero h1 { font-size: clamp(2rem, 4.4vw, 3.05rem); }
+  .hero h1 em { font-style: normal; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p.lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 28px; }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-block; padding: 12px 22px; border-radius: 999px; font-weight: 600; text-decoration: none; }
+  .btn-primary { background: var(--grad); color: #04101F; }
+  .btn-primary:hover { color: #04101F; filter: brightness(1.1); }
+  .btn-secondary { border: 1px solid var(--line); color: var(--text); }
+  .btn-secondary:hover { border-color: var(--sky); color: var(--text); }
+  .tagline { margin-top: 18px; font-size: .9rem; color: var(--dim); }
+
+  /* terminal */
+  .term { background: #070C1A; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 24px 70px rgba(0,0,0,.55); overflow: hidden; min-width: 0; }
+  .term-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .term-bar i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--line); display: inline-block; }
+  .term-bar i:nth-child(1) { border-color: var(--cyan); }
+  .term-bar i:nth-child(2) { border-color: var(--sky); }
+  .term-bar i:nth-child(3) { border-color: var(--deep); }
+  .term-bar span { margin-left: 8px; color: var(--dim); font: 13px var(--mono); }
+  .term pre { margin: 0; padding: 16px 18px; font: 13px/1.55 var(--mono); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; background: none; border-radius: 0; }
+  @media (max-width: 620px) { .term pre { font-size: 12px; padding: 14px; } }
+  .p { color: var(--cyan); }            /* prompt */
+  .c { color: var(--muted); }           /* comment */
+  .k { color: var(--pale); }            /* key */
+  .g { color: var(--ok); }
+  .r { color: var(--bad); }
+  .d { color: var(--dim); }
+  .h { color: var(--cyan); font-weight: 700; }
+  .m { color: #C38BFF; font-weight: 700; }
+
+  /* cards */
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  @media (max-width: 900px) { .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 620px) { .grid3, .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; }
+  .card p { margin: 0; color: var(--muted); }
+  .card ul { margin: 0; padding-left: 1.2em; color: var(--muted); }
+  .card h3 { display: flex; align-items: center; gap: 10px; }
+  .node { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--cyan); }
+  .node.fill { background: var(--sky); border-color: var(--sky); }
+  .node.deep { border-color: var(--deep); }
+  .node.pale { background: var(--pale); border-color: var(--pale); }
+  .card.hl { border-color: var(--sky); }
+
+  /* sudo levels */
+  .levels .card .lvl { font: 600 .8rem var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin-bottom: 6px; }
+  .card code, .bubble code { overflow-wrap: anywhere; }
+  .levels .card p + p { margin-top: 10px; }
+
+  /* split rows */
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 40px; align-items: center; }
+  @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+  .split ul { color: var(--muted); padding-left: 1.2em; }
+  .split li { margin-bottom: 6px; }
+
+  /* chat example */
+  .chat { display: grid; gap: 12px; }
+  .bubble { border-radius: var(--radius); padding: 14px 18px; max-width: 92%; }
+  .bubble.you { background: var(--raised); justify-self: end; }
+  .bubble.ai { background: var(--surface); border: 1px solid var(--line); }
+  .bubble small { display: block; color: var(--dim); font-size: .8rem; margin-bottom: 4px; }
+  .bubble code { background: #070C1A; }
+  .bubble.ask { border-color: var(--sky); }
+
+  /* install */
+  .steps { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  .steps li { counter-increment: step; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px 18px 66px; position: relative; min-width: 0; }
+  .steps li::before { content: counter(step); position: absolute; left: 18px; top: 15px; width: 32px; height: 32px; border-radius: 50%;
+                      border: 3px solid var(--cyan); color: var(--cyan); font-weight: 700; display: grid; place-items: center; font-size: .9rem; }
+  .steps li:nth-child(2)::before { border-color: var(--sky); color: var(--sky); }
+  .steps li:nth-child(3)::before { border-color: var(--sky); color: var(--sky); }
+  .steps li:nth-child(n+4)::before { border-color: var(--deep); color: #6FA2E8; }
+  pre.code { background: #070C1A; border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; overflow-x: auto; margin: 10px 0 0; font: 14px/1.55 var(--mono); }
+  pre.code code { background: none; padding: 0; font-size: 1em; }
+
+  /* commands */
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; }
+  td:first-child { white-space: nowrap; }
+  td { color: var(--muted); }
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 12px; }
+
+  /* faq */
+  details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 12px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 8px; color: var(--cyan); }
+  details p, details ul { margin: 8px 0 0; color: var(--muted); }
+
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--dim); font-size: .9rem; }
+  footer p { margin: 4px 0; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="mark.png" alt="" width="36" height="32"><span><span class="ts">ts</span>connect</span></a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#sudo">Permissions</a>
+      <a href="#live">Live mode</a>
+      <a href="#install">Install</a>
+      <a href="#faq">FAQ</a>
+      <a class="gh" href="https://github.com/downlevel/tsconnect">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Reach every machine in your tailnet, <em>safely</em>, from one place</h1>
+      <p class="lead">tsconnect lets a VPS, or the AI agent running on it, SSH into your Raspberry Pi, NAS and home servers over Tailscale: check them, run commands, copy files and consistent SQLite snapshots. Never interactive, least-privilege sudo, every access logged.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="#install">Get started</a>
+        <a class="btn btn-secondary" href="https://github.com/downlevel/tsconnect">Source on GitHub</a>
+      </div>
+      <p class="tagline">Free · Open source (MIT) · Python standard library only · CLI + Claude Code skill</p>
+    </div>
+
+    <div class="term" role="img" aria-label="Terminal: tsconnect check homeserver shows the machine online, SSH working and the exact sudo commands allowed; then a database is copied with an integrity check">
+      <div class="term-bar"><i></i><i></i><i></i><span>myvps — tsconnect</span></div>
+<pre><span class="p">$</span> tsconnect check homeserver
+homeserver: homeserver 100.101.102.103  os=linux  online=<span class="g">yes</span>
+  Tailscale key expiry: disabled
+  tailscale ping: pong from homeserver (100.101.102.103) via 192.168.1.20:41641 in 3ms
+  port 22: <span class="g">reachable</span>
+  ssh: <span class="g">ok</span>
+    Linux 6.6.51+rpt-rpi-v8 aarch64
+    Debian GNU/Linux 12 (bookworm)
+    up 3 days, 4 hours
+    user: tsconnect (tsconnect adm systemd-journal)
+    tailscale 1.80.2
+    <span class="k">sudo: only these commands</span>
+      (root) NOPASSWD: /usr/sbin/ufw status verbose
+      (myapp) NOPASSWD: /usr/local/bin/sqlite-snapshot /var/lib/myapp/app.db
+
+<span class="p">$</span> tsconnect run homeserver -- systemctl is-active myapp
+active
+
+<span class="p">$</span> tsconnect sqlite homeserver /var/lib/myapp/app.db ./app.db --sudo-user myapp
+Copied to app.db (2840 KiB, integrity ok, 7 tables)
+Tables: accounts, documents, expenses, sessions, settings, tags, users
+
+<span class="p">$</span> tsconnect run homeserver --sudo -- apt upgrade
+<span class="r">sudo: a password is required</span>
+<span class="c"># not in this machine's sudo rules: the remote side says no</span></pre>
+    </div>
+  </div>
+
+  <svg class="net-rule" viewBox="0 0 1200 14" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#01D2FE" stop-opacity="0"/><stop offset=".3" stop-color="#01D2FE" stop-opacity=".6"/><stop offset=".7" stop-color="#2766B3" stop-opacity=".6"/><stop offset="1" stop-color="#2766B3" stop-opacity="0"/></linearGradient></defs>
+    <rect x="0" y="6" width="1200" height="2" fill="url(#g1)"/>
+  </svg>
+
+  <section id="how">
+    <div class="wrap">
+      <h2>How it works, and why</h2>
+      <p class="muted lead-in">A machine exposed to the Internet, like a VPS, should not hold the keys to your whole home network. tsconnect gives it, and any agent running on it, exactly the access you decide, and nothing that can hang waiting for a password.</p>
+      <div class="grid3">
+        <div class="card"><h3><span class="node"></span>A dedicated key</h3><p>Plain SSH with its own ed25519 key, carried over Tailscale. Works with any sshd, no Tailscale SSH rules or browser logins, and you can revoke it without touching other keys.</p></div>
+        <div class="card"><h3><span class="node fill"></span>Useless outside the tailnet</h3><p>The key is authorized with <code>from="100.64.0.0/10,…"</code>: whoever stole it could not use it from the Internet.</p></div>
+        <div class="card"><h3><span class="node"></span>Tagged, shields up</h3><p>The connecting machine joins with an ACL tag that opens only the ports you list, and <code>--shields-up</code>: nothing in the tailnet can connect back to it.</p></div>
+        <div class="card"><h3><span class="node deep"></span>Never interactive</h3><p>BatchMode, timeouts, stdin closed. An agent can't type a password, so it gets a clear error instead of a stuck session.</p></div>
+        <div class="card"><h3><span class="node pale"></span>Every access logged</h3><p>Which machine, which command, when: one JSON line per access in <code>state/log.jsonl</code>, plus the remote journal.</p></div>
+        <div class="card"><h3><span class="node deep"></span>Host keys pinned</h3><p>Saved on first connection in a separate <code>known_hosts</code>. If a machine's key changes, the connection is refused.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sudo">
+    <div class="wrap">
+      <h2>You choose what it can do, machine by machine</h2>
+      <p class="muted lead-in"><code>tsconnect add</code> prints a block to paste on the new machine: it creates a dedicated user, authorizes the key and writes the sudo rules, checked with <code>visudo</code> before they are installed. The limit is enforced by the remote machine, not by the agent's good manners.</p>
+      <div class="grid3 levels">
+        <div class="card">
+          <div class="lvl">none · default</div>
+          <h3><span class="node pale"></span>Read like a normal user</h3>
+          <p>Disk space, processes, services, logs (the user is in <code>adm</code> and <code>systemd-journal</code>), non-restricted files.</p>
+        </div>
+        <div class="card hl">
+          <div class="lvl">limited</div>
+          <h3><span class="node"></span>Only the commands you list</h3>
+          <p><code>--allow "/usr/sbin/ufw status verbose"</code>, with those exact arguments.</p>
+          <p><code>--sqlite-db /var/lib/myapp/app.db --sqlite-owner myapp</code> to copy one database, as its owner, through a fixed read-only script.</p>
+        </div>
+        <div class="card">
+          <div class="lvl">full</div>
+          <h3><span class="node deep"></span>Administrator</h3>
+          <p><code>--sudo-full</code>: install, restart, change configuration. Convenient, but whoever got into the VPS would own that machine too. Use it knowingly.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="live">
+    <div class="wrap split">
+      <div>
+        <h2>Live mode: watch it work</h2>
+        <p class="muted">Set <code>live = true</code> for a machine and run <code>tsconnect-watch</code> on it: every command sent from the VPS shows up on that machine's screen in real time, with its output and a green or red outcome.</p>
+        <ul>
+          <li>Keep an eye on what your agent is doing, or put two consoles side by side for a demo.</li>
+          <li>Database and file copies appear as a one-line summary: the data never goes through the log or the screen.</li>
+          <li>Nothing changes for the caller: stdout, stderr and exit codes are untouched.</li>
+          <li>Each command also leaves a line in the journal: <code>journalctl -t tsconnect</code>.</li>
+        </ul>
+      </div>
+      <div class="term" role="img" aria-label="tsconnect-watch on the remote machine, showing incoming commands with their output and exit status">
+        <div class="term-bar"><i></i><i></i><i></i><span>homeserver — tsconnect-watch</span></div>
+<pre><span class="m">● tsconnect · homeserver</span>
+<span class="d">  incoming commands over Tailscale as user tsconnect · Ctrl-C to quit</span>
+
+<span class="h">▶ 14:02:11  df -h /</span>
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/mmcblk0p2   59G   21G   36G  37% /
+<span class="g">✔ exit 0 · 0.1 s</span>
+
+<span class="h">▶ 14:02:15  systemctl is-active myapp</span>
+active
+<span class="g">✔ exit 0 · 0.1 s</span>
+
+<span class="h">▶ 14:02:20  consistent copy of database /var/lib/myapp/app.db to the VPS (content hidden)</span>
+<span class="g">✔ exit 0 · 1.3 s</span>
+
+<span class="h">▶ 14:02:31  [root] ufw status verbose</span>
+Status: active
+Default: deny (incoming), allow (outgoing), disabled (routed)
+<span class="g">✔ exit 0 · 0.2 s</span>
+
+<span class="h">▶ 14:02:40  [root] apt upgrade</span>
+sudo: a password is required
+<span class="r">✘ exit 1 · 0.0 s</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="agent">
+    <div class="wrap split">
+      <div class="chat" aria-label="Example conversation with Claude Code using the tsconnect skill">
+        <div class="bubble you"><small>You</small>How much space is left on the Raspberry, and how many expenses did I add this month?</div>
+        <div class="bubble ai"><small>Claude Code · tsconnect skill</small>Runs <code>tsconnect check homeserver</code>, <code>run homeserver -- df -h /</code> and <code>sqlite homeserver /var/lib/myapp/app.db</code> into its scratchpad, opens the copy read-only, answers, then deletes the copy.</div>
+        <div class="bubble you"><small>You</small>Update the packages while you're there.</div>
+        <div class="bubble ai ask"><small>Claude Code · tsconnect skill</small>That changes the machine. I'd run <code>sudo apt update &amp;&amp; sudo apt upgrade</code> on homeserver. OK to proceed? (Its user only has limited sudo, so this would also need a new sudoers rule.)</div>
+      </div>
+      <div>
+        <h2>Made for AI agents</h2>
+        <p class="muted">tsconnect ships with a skill for <a href="https://docs.claude.com/en/docs/claude-code/overview">Claude Code</a>, so you can just say "connect to the raspberry and check…". The skill sets the ground rules:</p>
+        <ul>
+          <li><strong>Read freely, ask before changing anything.</strong> Status, logs, <code>systemctl status</code>, copies: fine. Installing, restarting, editing config: it stops and asks, naming the exact command.</li>
+          <li><strong>No workarounds.</strong> If a permission is missing, it tells you which rule would be needed instead of trying another way in.</li>
+          <li><strong>Copied data stays private.</strong> Copies go to the session scratchpad, are opened read-only and deleted afterwards. Secrets are never printed.</li>
+        </ul>
+        <p class="muted">The CLI works just as well by hand, or from any other agent that can run a shell command.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Install</h2>
+      <p class="muted lead-in">On the connecting machine (your VPS): Linux with Python 3.11+, <code>ssh</code>, <code>tar</code>, <code>openssl</code> and Tailscale. On each machine to reach: sshd and Tailscale, plus <code>python3</code> if you want database copies.</p>
+      <ol class="steps">
+        <li>
+          <strong>Get tsconnect and create the dedicated key</strong>
+<pre class="code"><code>DIR=/opt/tsconnect
+git clone https://github.com/downlevel/tsconnect.git "$DIR"
+cp "$DIR/hosts.example.toml" "$DIR/hosts.toml"
+"$DIR/tsconnect" key</code></pre>
+        </li>
+        <li>
+          <strong>Add the tag to your Tailscale policy</strong>, in the <a href="https://login.tailscale.com/admin/acls">admin console</a>. <code>tsconnect acl</code> prints the <code>tagOwners</code>, <code>hosts</code> and <code>grants</code> to merge in. The grants replace the default "everyone reaches everything" rule.
+        </li>
+        <li>
+          <strong>Join the tailnet as a tagged, shielded node</strong>
+<pre class="code"><code>sudo tailscale up --hostname=myvps --advertise-tags=tag:vps --shields-up --accept-dns=false
+tsconnect doctor</code></pre>
+        </li>
+        <li>
+          <strong>Register a machine and paste the printed block on it</strong>, as a user who already has sudo
+<pre class="code"><code>tsconnect add homeserver --purpose "Home server" --ports 8443 \
+    --allow "/usr/sbin/ufw status verbose" \
+    --sqlite-db /var/lib/myapp/app.db --sqlite-owner myapp
+tsconnect acl                 # updated policy with the new ports
+tsconnect check homeserver</code></pre>
+        </li>
+        <li>
+          <strong>Optional: install the Claude Code skill</strong>
+<pre class="code"><code>mkdir -p ~/.claude/skills/tsconnect
+sed "s#&lt;DIR&gt;#$DIR#g" "$DIR/skill/SKILL.md" &gt; ~/.claude/skills/tsconnect/SKILL.md</code></pre>
+        </li>
+      </ol>
+      <p class="muted" style="margin-top:20px">Step-by-step details, including how to install Tailscale on Debian and Ubuntu, are in the <a href="https://github.com/downlevel/tsconnect#readme">README</a>.</p>
+    </div>
+  </section>
+
+  <section id="commands">
+    <div class="wrap">
+      <h2>Commands</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td><code>doctor</code></td><td>Checks the local setup: Tailscale, tag, shields-up, key, registry</td></tr>
+            <tr><td><code>status</code></td><td>Machines visible in the tailnet, online state, Tailscale key expiry</td></tr>
+            <tr><td><code>hosts</code></td><td>Registered machines, with state and purpose</td></tr>
+            <tr><td><code>check HOST</code></td><td>Tailscale ping, SSH port, login, system, user, what sudo allows</td></tr>
+            <tr><td><code>run HOST [--sudo] -- CMD</code></td><td>Runs a command (or <code>--sudo-user USER</code>, <code>--timeout S</code>)</td></tr>
+            <tr><td><code>pull HOST PATH DEST</code></td><td>Copies a file or folder (tar over SSH)</td></tr>
+            <tr><td><code>sqlite HOST DB DEST</code></td><td>Consistent copy of a SQLite database (backup API), integrity-checked</td></tr>
+            <tr><td><code>tls HOST PORT</code></td><td>Certificate served on a port, and which Tailscale names it covers</td></tr>
+            <tr><td><code>add ALIAS …</code></td><td>Registers a machine and prints the block to paste there</td></tr>
+            <tr><td><code>acl</code></td><td>Policy rules (tag, hosts, grants) generated from <code>hosts.toml</code></td></tr>
+            <tr><td><code>key</code></td><td>Creates or shows the dedicated SSH key and its <code>authorized_keys</code> line</td></tr>
+            <tr><td><code>install-watch HOST</code></td><td>Installs <code>tsconnect-watch</code> on the machine (live mode)</td></tr>
+            <tr><td><code>helper</code> · <code>watch-script</code></td><td>Print the remote scripts, to review or install by hand</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <h2>FAQ</h2>
+
+      <details>
+        <summary>Why not just use Tailscale SSH?</summary>
+        <p>Tailscale SSH is great for people. In <code>check</code> mode it asks for a browser login, which blocks automation; without it, access is governed by tailnet-wide rules. tsconnect uses plain sshd with a dedicated key, so it works on any machine, never waits for a human, and the remote machine's own sudoers decides what is allowed.</p>
+      </details>
+
+      <details>
+        <summary>Does it need anything installed on the remote machines?</summary>
+        <p>Only sshd, Tailscale and a user. <code>python3</code> is needed for database copies, and <code>tsconnect-watch</code> only if you want live mode. No agent or daemon runs there.</p>
+      </details>
+
+      <details>
+        <summary>What happens if my VPS is compromised?</summary>
+        <p>The attacker gets what you granted, no more: the ports opened to the tag, and on each machine what its sudoers allows. With the default or limited level that means reading, or a handful of exact commands. The key cannot be used from outside the tailnet, and you can revoke it in one place. Full sudo is the exception, which is why it is opt-in per machine.</p>
+      </details>
+
+      <details>
+        <summary>Why copy SQLite databases with a special command?</summary>
+        <p>Copying the <code>.db</code> file of a database in use (especially in WAL mode) can give you an inconsistent copy. <code>tsconnect sqlite</code> uses SQLite's backup API on the remote machine, then runs an integrity check on the copy before keeping it.</p>
+      </details>
+
+      <details>
+        <summary>Can I use it without Claude Code?</summary>
+        <p>Yes. It is a single Python script with no dependencies: use it by hand, from cron, or from any agent that can run shell commands. The skill only adds instructions for Claude.</p>
+      </details>
+
+      <details>
+        <summary>Does it work with Headscale?</summary>
+        <p>It should, since it only uses the <code>tailscale</code> CLI and plain SSH, but it has not been tested. The policy snippet printed by <code>tsconnect acl</code> may need adapting. Reports are welcome.</p>
+      </details>
+
+      <p class="muted">Found a bug or have an idea? <a href="https://github.com/downlevel/tsconnect/issues">Open an issue</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><span class="ts">ts</span>connect is free and open source under the <a href="https://github.com/downlevel/tsconnect/blob/main/LICENSE">MIT license</a>.</p>
+    <p>tsconnect is an independent project, not affiliated with or endorsed by Tailscale Inc. or Anthropic. Tailscale is a trademark of Tailscale Inc.; Claude and Claude Code are trademarks of Anthropic, PBC.</p>
+  </div>
+</footer>
+
+</body>
+</html>
