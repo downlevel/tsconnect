@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""tsconnect: raggiungere le altre macchine della tailnet da questa macchina, via SSH.
+"""tsconnect: reach the other machines of your tailnet from this machine, over SSH.
 
-Solo libreria standard. Ogni comando è non interattivo (BatchMode, timeout): pensato
-per essere usato da un agente, che non può rispondere a prompt di password o conferme.
-Le macchine conosciute stanno in hosts.toml (vedi hosts.example.toml); ogni accesso
-remoto viene annotato in state/log.jsonl.
+Standard library only. Every command is non-interactive (BatchMode, timeouts): it is
+meant to be used by an agent, which cannot answer password prompts or confirmations.
+Known machines live in hosts.toml (see hosts.example.toml); every remote access is
+recorded in state/log.jsonl.
 """
 
 import argparse
@@ -27,20 +27,20 @@ STATE = Path(os.environ.get("TSCONNECT_STATE", ROOT / "state"))
 KNOWN_HOSTS = STATE / "known_hosts"
 LOG = STATE / "log.jsonl"
 KEY = Path(os.environ.get("TSCONNECT_KEY", Path.home() / ".ssh" / "tailscale_connect_ed25519"))
-# Intervalli di indirizzi di Tailscale: la chiave autorizzata sulle macchine remote
-# viene accettata solo da qui, quindi rubarla non basta per entrare da Internet.
+# Tailscale address ranges: the key authorized on remote machines is accepted only
+# from here, so stealing it is not enough to get in from the Internet.
 TAILNET_FROM = "100.64.0.0/10,fd7a:115c:a1e0::/48"
 DEFAULT_TAG = "tag:vps"
 SSH_TIMEOUT = 10
 ALIAS_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
-# Copia coerente di un database SQLite, eseguita sulla macchina remota: usa l'API di
-# backup (sicura anche col database in uso e in WAL) e manda i byte su stdout.
+# Consistent copy of a SQLite database, run on the remote machine: uses the backup
+# API (safe even while the database is in use and in WAL mode) and writes the bytes to stdout.
 SQLITE_SNAPSHOT_PY = r"""
 import os, shutil, sqlite3, sys, tempfile
 src = sys.argv[1]
-if not os.path.isfile(src):  # sqlite3.connect creerebbe un database vuoto
-    sys.exit(f"sqlite-snapshot: {src} non esiste")
+if not os.path.isfile(src):  # sqlite3.connect would create an empty database
+    sys.exit(f"sqlite-snapshot: {src} does not exist")
 fd, tmp = tempfile.mkstemp(suffix=".db")
 os.close(fd)
 try:
@@ -55,22 +55,22 @@ finally:
 """
 
 
-# Descrive cosa l'utente remoto può fare con sudo senza password: tutto, solo alcuni
-# comandi (elencati), o niente.
-SUDO_FACTS = r"""if sudo -n true 2>/dev/null; then echo "sudo: completo, senza password";
+# Describes what the remote user can do with passwordless sudo: everything, only some
+# (listed) commands, or nothing.
+SUDO_FACTS = r"""if sudo -n true 2>/dev/null; then echo "sudo: full, no password";
 else L=$(sudo -n -l 2>/dev/null | sed -n '/may run the following/,$p' | tail -n +2);
-if [ -n "$L" ]; then echo "sudo: solo questi comandi"; echo "$L" | sed 's/^ */      /';
-else echo "sudo: nessuno"; fi; fi"""
+if [ -n "$L" ]; then echo "sudo: only these commands"; echo "$L" | sed 's/^ */      /';
+else echo "sudo: none"; fi; fi"""
 
 DEFAULT_HELPER = "/usr/local/bin/sqlite-snapshot"
 WATCH_PATH = "/usr/local/bin/tsconnect-watch"
 LIVE_MAX_BYTES = 5 * 1024 * 1024
 
-# Modalità live: sulla macchina remota ogni comando passa da questo involucro, che ne
-# scrive intestazione, output ed esito in ~/.tsconnect/live.log (letto da
-# tsconnect-watch). Per chi chiama non cambia niente: stdout e stderr restano separati
-# e il codice di uscita è quello del comando. In modalità "quiet" (copie binarie)
-# l'output non va nel log: solo intestazione ed esito.
+# Live mode: on the remote machine every command goes through this wrapper, which
+# writes its header, output and outcome to ~/.tsconnect/live.log (read by
+# tsconnect-watch). Nothing changes for the caller: stdout and stderr stay separate
+# and the exit code is the command's own. In "quiet" mode (binary copies) the output
+# does not go to the log: only the header and the outcome.
 LIVE_SH = r"""mode="$1"; label="$2"; cmd="$3"
 d="$HOME/.tsconnect"; L="$d/live.log"
 mkdir -p "$d" 2>/dev/null && chmod 700 "$d"
@@ -90,8 +90,7 @@ else printf '\033[1;31m✘ exit %s · %s s\033[0m\n\n' "$rc" "$s"; fi >> "$L"
 exit "$rc"
 """.replace("__MAX__", str(LIVE_MAX_BYTES))
 
-# Da installare sulla macchina remota (tsconnect install-watch HOST).
-# I testi a schermo sono in inglese: la console si vede nelle demo.
+# To be installed on the remote machine (tsconnect install-watch HOST).
 WATCH_SH = r"""#!/bin/bash
 # tsconnect-watch: shows in real time the commands tsconnect runs on this
 # machine, with their output. Installed by tsconnect.
@@ -113,7 +112,7 @@ if [ "$history" = 1 ]; then exec tail -n +1 -F "$L"; else exec tail -n 0 -F "$L"
 USER_RE = re.compile(r"^[a-z_][a-z0-9_-]*$")
 
 
-class Errore(Exception):
+class Error(Exception):
     pass
 
 
@@ -121,17 +120,17 @@ class Errore(Exception):
 
 def tailscale_status():
     if not shutil.which("tailscale"):
-        raise Errore("tailscale non è installato su questa macchina (vedi README § Installazione).")
+        raise Error("tailscale is not installed on this machine (see README § Installation).")
     p = subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=15)
     if p.returncode != 0:
-        raise Errore(f"'tailscale status' è fallito: {p.stderr.strip() or p.stdout.strip()}")
+        raise Error(f"'tailscale status' failed: {p.stderr.strip() or p.stdout.strip()}")
     return json.loads(p.stdout)
 
 
 def require_running(st):
-    stato = st.get("BackendState")
-    if stato != "Running":
-        raise Errore(f"Tailscale non è connesso (stato: {stato}). Serve 'tailscale up' (vedi README).")
+    state = st.get("BackendState")
+    if state != "Running":
+        raise Error(f"Tailscale is not connected (state: {state}). Run 'tailscale up' (see README).")
 
 
 def peers(st):
@@ -146,12 +145,12 @@ def short_name(peer):
 def find_peer(st, name):
     name = name.lower().rstrip(".")
     for p in peers(st):
-        nomi = {
+        names = {
             (p.get("HostName") or "").lower(),
             short_name(p).lower(),
             (p.get("DNSName") or "").lower().rstrip("."),
         }
-        if name in nomi or name in (p.get("TailscaleIPs") or []):
+        if name in names or name in (p.get("TailscaleIPs") or []):
             return p
     return None
 
@@ -160,21 +159,21 @@ def ip_of(peer):
     ips = peer.get("TailscaleIPs") or []
     v4 = [i for i in ips if ":" not in i]
     if not (v4 or ips):
-        raise Errore(f"{short_name(peer)} non ha indirizzi Tailscale.")
+        raise Error(f"{short_name(peer)} has no Tailscale addresses.")
     return (v4 or ips)[0]
 
 
 def key_expiry(peer, now=None):
-    """Descrive la scadenza della chiave del nodo. Assente = scadenza disattivata."""
+    """Describes the node key expiry. Missing = expiry disabled."""
     raw = peer.get("KeyExpiry")
     if not raw:
-        return "disattivata"
+        return "disabled"
     when = dt.datetime.fromisoformat(raw.replace("Z", "+00:00"))
     now = now or dt.datetime.now(dt.timezone.utc)
-    giorni = (when - now).days
+    days = (when - now).days
     if when <= now:
-        return f"SCADUTA il {when.date()}"
-    return f"{when.date()} (tra {giorni} giorni)"
+        return f"EXPIRED on {when.date()}"
+    return f"{when.date()} (in {days} days)"
 
 
 # --------------------------------------------------------------------------- host
@@ -193,14 +192,14 @@ def load_hosts():
 def get_host(alias):
     hosts = load_hosts()
     if alias not in hosts:
-        noti = ", ".join(sorted(hosts)) or "nessuno"
-        raise Errore(f"'{alias}' non è in {HOSTS_FILE} (noti: {noti}). Aggiungilo con 'tsconnect add'.")
+        known = ", ".join(sorted(hosts)) or "none"
+        raise Error(f"'{alias}' is not in {HOSTS_FILE} (known: {known}). Add it with 'tsconnect add'.")
     h = dict(hosts[alias])
     h["alias"] = alias
     h.setdefault("tailscale", alias)
     h.setdefault("port", 22)
     if "user" not in h:
-        raise Errore(f"In {HOSTS_FILE} manca 'user' per {alias}.")
+        raise Error(f"'user' is missing for {alias} in {HOSTS_FILE}.")
     return h
 
 
@@ -209,8 +208,8 @@ def resolve(h):
     require_running(st)
     p = find_peer(st, h["tailscale"])
     if p is None:
-        visibili = ", ".join(sorted(short_name(x) for x in peers(st))) or "nessuna"
-        raise Errore(f"Nessuna macchina '{h['tailscale']}' nella tailnet. Visibili: {visibili}.")
+        visible = ", ".join(sorted(short_name(x) for x in peers(st))) or "none"
+        raise Error(f"No machine '{h['tailscale']}' in the tailnet. Visible: {visible}.")
     return st, p
 
 
@@ -218,7 +217,7 @@ def resolve(h):
 
 def ensure_key():
     if not KEY.exists():
-        raise Errore(f"Manca la chiave {KEY}: creala con 'tsconnect key'.")
+        raise Error(f"Key {KEY} is missing: create it with 'tsconnect key'.")
 
 
 def ssh_cmd(h, ip):
@@ -240,9 +239,9 @@ def ssh_cmd(h, ip):
 
 
 def remote_command(parts, sudo=False, sudo_user=None):
-    """Una sola stringa è una riga di shell (pipe, redirezioni): con sudo passa da sh -c.
-    Più argomenti sono un comando preciso: con sudo viene eseguito direttamente, così una
-    regola sudoers limitata (es. '/usr/sbin/ufw status verbose') lo riconosce."""
+    """A single string is a shell line (pipes, redirections): with sudo it goes through sh -c.
+    Several arguments are an exact command: with sudo it runs directly, so that a narrow
+    sudoers rule (e.g. '/usr/sbin/ufw status verbose') matches it."""
     prefix = ""
     if sudo_user:
         prefix = f"sudo -n -u {shlex.quote(sudo_user)} "
@@ -254,7 +253,7 @@ def remote_command(parts, sudo=False, sudo_user=None):
 
 
 def live_wrap(h, remote, label, quiet=False):
-    """Se la macchina ha live = true, avvolge il comando remoto nell'involucro LIVE_SH."""
+    """If the machine has live = true, wraps the remote command in the LIVE_SH wrapper."""
     live = os.environ.get("TSCONNECT_LIVE")
     if not (h.get("live") if live is None else live == "1"):
         return remote
@@ -277,42 +276,42 @@ def log(**entry):
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
-# --------------------------------------------------------------------------- comandi
+# --------------------------------------------------------------------------- commands
 
 def cmd_status(args):
     st = tailscale_status()
     me = st.get("Self") or {}
-    print(f"Questa macchina: {short_name(me) or '?'}  stato={st.get('BackendState')}  "
+    print(f"This machine: {short_name(me) or '?'}  state={st.get('BackendState')}  "
           f"ip={' '.join(me.get('TailscaleIPs') or []) or '-'}  tag={','.join(me.get('Tags') or []) or '-'}")
     if st.get("BackendState") != "Running":
         if st.get("AuthURL"):
-            print(f"Login in attesa: {st['AuthURL']}")
+            print(f"Login pending: {st['AuthURL']}")
         return 0
-    righe = sorted(peers(st), key=lambda p: short_name(p))
-    if not righe:
-        print("Nessun'altra macchina visibile nella tailnet.")
+    rows = sorted(peers(st), key=lambda p: short_name(p))
+    if not rows:
+        print("No other machine visible in the tailnet.")
         return 0
-    print(f"\n{'nome':<20} {'ip':<16} {'os':<8} {'online':<7} scadenza chiave")
-    for p in righe:
+    print(f"\n{'name':<20} {'ip':<16} {'os':<8} {'online':<7} key expiry")
+    for p in rows:
         print(f"{short_name(p):<20} {ip_of(p):<16} {p.get('OS', ''):<8} "
-              f"{'sì' if p.get('Online') else 'no':<7} {key_expiry(p)}")
+              f"{'yes' if p.get('Online') else 'no':<7} {key_expiry(p)}")
     return 0
 
 
 def cmd_hosts(args):
     hosts = load_hosts()
     if not hosts:
-        print(f"Nessuna macchina in {HOSTS_FILE}. Aggiungine una con 'tsconnect add'.")
+        print(f"No machines in {HOSTS_FILE}. Add one with 'tsconnect add'.")
         return 0
     try:
         st = tailscale_status()
-    except Errore:
+    except Error:
         st = {}
     for alias in sorted(hosts):
         h = get_host(alias)
         p = find_peer(st, h["tailscale"]) if st else None
-        stato = "online" if p and p.get("Online") else ("offline" if p else "non vista")
-        print(f"{alias:<16} {h['user']}@{h['tailscale']}:{h['port']}  [{stato}]  {h.get('purpose', '')}")
+        state = "online" if p and p.get("Online") else ("offline" if p else "not seen")
+        print(f"{alias:<16} {h['user']}@{h['tailscale']}:{h['port']}  [{state}]  {h.get('purpose', '')}")
         if h.get("notes"):
             print(f"{'':<17}{h['notes']}")
     return 0
@@ -322,25 +321,25 @@ def cmd_check(args):
     h = get_host(args.host)
     st, p = resolve(h)
     ip = ip_of(p)
-    print(f"{h['alias']}: {short_name(p)} {ip}  os={p.get('OS', '?')}  online={'sì' if p.get('Online') else 'no'}")
-    print(f"  scadenza chiave Tailscale: {key_expiry(p)}")
+    print(f"{h['alias']}: {short_name(p)} {ip}  os={p.get('OS', '?')}  online={'yes' if p.get('Online') else 'no'}")
+    print(f"  Tailscale key expiry: {key_expiry(p)}")
     if p.get("Tags"):
         print(f"  tag: {', '.join(p['Tags'])}")
 
     ping = subprocess.run(["tailscale", "ping", "-c", "1", "--timeout", "5s", ip],
                           capture_output=True, text=True, timeout=20)
-    print(f"  tailscale ping: {(ping.stdout or ping.stderr).strip().splitlines()[-1] if (ping.stdout or ping.stderr).strip() else 'nessuna risposta'}")
+    print(f"  tailscale ping: {(ping.stdout or ping.stderr).strip().splitlines()[-1] if (ping.stdout or ping.stderr).strip() else 'no reply'}")
 
     try:
         with socket.create_connection((ip, h["port"]), timeout=5):
-            print(f"  porta {h['port']}: raggiungibile")
+            print(f"  port {h['port']}: reachable")
     except OSError as e:
-        print(f"  porta {h['port']}: NON raggiungibile ({e}). Controlla ACL Tailscale e firewall della macchina.")
+        print(f"  port {h['port']}: NOT reachable ({e}). Check the Tailscale ACL and the machine's firewall.")
         log(host=h["alias"], op="check", ok=False)
         return 1
 
     facts = ('uname -srm; (. /etc/os-release 2>/dev/null && echo "$PRETTY_NAME"); uptime -p 2>/dev/null; '
-             'echo "utente: $(id -un) ($(id -Gn))"; '
+             'echo "user: $(id -un) ($(id -Gn))"; '
              'command -v tailscale >/dev/null && echo "tailscale $(tailscale version | head -1)"; '
              + SUDO_FACTS)
     facts = live_wrap(h, facts, "check: who am I, which machine, what can I do with sudo")
@@ -348,19 +347,19 @@ def cmd_check(args):
                        stdin=subprocess.DEVNULL)
     log(host=h["alias"], op="check", ok=r.returncode == 0)
     if r.returncode != 0:
-        print(f"  ssh: FALLITO ({r.stderr.strip()})")
+        print(f"  ssh: FAILED ({r.stderr.strip()})")
         if "Permission denied" in r.stderr:
-            print("  La chiave non è autorizzata: vedi 'tsconnect key' per la riga da aggiungere.")
+            print("  The key is not authorized: see 'tsconnect key' for the line to add.")
         return 1
     print("  ssh: ok")
-    for riga in r.stdout.strip().splitlines():
-        print(f"    {riga}")
+    for line in r.stdout.strip().splitlines():
+        print(f"    {line}")
     return 0
 
 
 def cmd_run(args):
     if not args.command:
-        raise Errore("Manca il comando da eseguire: tsconnect run HOST -- COMANDO")
+        raise Error("Missing command to run: tsconnect run HOST -- COMMAND")
     h = get_host(args.host)
     _, p = resolve(h)
     remote = remote_command(args.command, args.sudo, args.sudo_user)
@@ -369,7 +368,7 @@ def cmd_run(args):
     try:
         r = subprocess.run(ssh_cmd(h, ip_of(p)) + [remote], stdin=subprocess.DEVNULL, timeout=args.timeout)
     except subprocess.TimeoutExpired:
-        raise Errore(f"Il comando ha superato {args.timeout} s ed è stato interrotto.")
+        raise Error(f"The command exceeded {args.timeout} s and was stopped.")
     return r.returncode
 
 
@@ -391,8 +390,8 @@ def cmd_pull(args):
     err = ssh.stderr.read().decode(errors="replace")
     ssh.wait()
     if ssh.returncode != 0 or tar.returncode != 0:
-        raise Errore(f"Copia fallita: {err.strip() or tar.stderr.strip()}")
-    print(f"Copiato in {dest / name}")
+        raise Error(f"Copy failed: {err.strip() or tar.stderr.strip()}")
+    print(f"Copied to {dest / name}")
     return 0
 
 
@@ -401,12 +400,12 @@ def cmd_sqlite(args):
     _, p = resolve(h)
     dest = Path(args.dest)
     if dest.exists() and not args.force:
-        raise Errore(f"{dest} esiste già (usa --force per sovrascriverlo).")
+        raise Error(f"{dest} already exists (use --force to overwrite it).")
     dest.parent.mkdir(parents=True, exist_ok=True)
     helper = args.helper or h.get("sqlite_helper")
     if helper:
-        # Script fisso installato sulla macchina (tsconnect helper): una regola sudoers può
-        # autorizzare solo lui, per un solo database, senza dare una shell all'utente.
+        # Fixed script installed on the machine (tsconnect helper): a sudoers rule can
+        # allow just this script, for a single database, without giving the user a shell.
         remote = remote_command([helper, args.remote_db], args.sudo, args.sudo_user)
         payload = b""
     else:
@@ -422,17 +421,17 @@ def cmd_sqlite(args):
                            stdout=out, stderr=subprocess.PIPE, timeout=args.timeout)
     if r.returncode != 0:
         tmp.unlink(missing_ok=True)
-        raise Errore(f"Copia del database fallita: {r.stderr.decode(errors='replace').strip()}")
+        raise Error(f"Database copy failed: {r.stderr.decode(errors='replace').strip()}")
     con = sqlite3.connect(f"file:{tmp}?mode=ro", uri=True)
-    esito = con.execute("PRAGMA quick_check").fetchone()[0]
-    tabelle = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
+    result = con.execute("PRAGMA quick_check").fetchone()[0]
+    tables = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
     con.close()
-    if esito != "ok":
+    if result != "ok":
         tmp.unlink(missing_ok=True)
-        raise Errore(f"La copia non supera il controllo di integrità: {esito}")
+        raise Error(f"The copy fails the integrity check: {result}")
     tmp.replace(dest)
-    print(f"Copia in {dest} ({dest.stat().st_size // 1024} KiB, integrità ok, {len(tabelle)} tabelle)")
-    print("Tabelle: " + ", ".join(tabelle))
+    print(f"Copied to {dest} ({dest.stat().st_size // 1024} KiB, integrity ok, {len(tables)} tables)")
+    print("Tables: " + ", ".join(tables))
     return 0
 
 
@@ -444,22 +443,22 @@ def cmd_tls(args):
         ["openssl", "s_client", "-connect", f"{ip}:{args.port}", "-servername", short_name(p)],
         stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
     if "BEGIN CERTIFICATE" not in s_client.stdout:
-        raise Errore(f"Nessun certificato su {ip}:{args.port}. ACL e firewall consentono la porta?")
+        raise Error(f"No certificate on {ip}:{args.port}. Do the ACL and firewall allow the port?")
     x509 = subprocess.run(["openssl", "x509", "-noout", "-subject", "-issuer", "-enddate",
                            "-ext", "subjectAltName"], input=s_client.stdout, capture_output=True, text=True)
     print(x509.stdout.strip())
     san = x509.stdout
-    print("\nNomi Tailscale coperti dal certificato:")
-    for nome in [short_name(p), (p.get("DNSName") or "").rstrip("."), *p.get("TailscaleIPs", [])]:
-        if nome:
-            print(f"  {'sì' if re.search(rf'(DNS|IP Address):{re.escape(nome)}(,|$|\s)', san) else 'NO'}  {nome}")
+    print("\nTailscale names covered by the certificate:")
+    for name in [short_name(p), (p.get("DNSName") or "").rstrip("."), *p.get("TailscaleIPs", [])]:
+        if name:
+            print(f"  {'yes' if re.search(rf'(DNS|IP Address):{re.escape(name)}(,|$|\s)', san) else 'NO '}  {name}")
     return 0
 
 
 def helper_script():
     return ("#!/usr/bin/env python3\n"
-            "# sqlite-snapshot DB: copia coerente (API di backup) di un database SQLite su stdout.\n"
-            "# Installato da tsconnect; non modifica il database.\n"
+            "# sqlite-snapshot DB: consistent copy (backup API) of a SQLite database to stdout.\n"
+            "# Installed by tsconnect; it does not modify the database.\n"
             + SQLITE_SNAPSHOT_PY.strip())
 
 
@@ -469,7 +468,7 @@ def cmd_helper(args):
 
 
 def cmd_install_watch(args):
-    """Installa tsconnect-watch sulla macchina: è una modifica, serve sudo completo."""
+    """Installs tsconnect-watch on the machine: it is a change, it needs full sudo."""
     h = get_host(args.host)
     _, p = resolve(h)
     remote = f"sudo -n tee {WATCH_PATH} >/dev/null && sudo -n chmod 755 {WATCH_PATH}"
@@ -477,12 +476,12 @@ def cmd_install_watch(args):
     r = subprocess.run(ssh_cmd(h, ip_of(p)) + [remote], input=WATCH_SH, text=True,
                        capture_output=True, timeout=60)
     if r.returncode != 0:
-        raise Errore(f"Installazione fallita: {r.stderr.strip()}. Serve sudo completo; "
-                     f"altrimenti installalo a mano con: tsconnect watch-script")
-    print(f"Installato {WATCH_PATH} su {h['alias']}.")
+        raise Error(f"Installation failed: {r.stderr.strip()}. It needs full sudo; "
+                    f"otherwise install it by hand with: tsconnect watch-script")
+    print(f"Installed {WATCH_PATH} on {h['alias']}.")
     if not h.get("live"):
-        print(f"Attiva la modalità live con 'live = true' in [hosts.{h['alias']}] di {HOSTS_FILE}.")
-    print(f"Sulla macchina lancia: tsconnect-watch   (con -a mostra anche lo storico)")
+        print(f"Turn on live mode with 'live = true' in [hosts.{h['alias']}] of {HOSTS_FILE}.")
+    print("On the machine run: tsconnect-watch   (-a also shows the history)")
     return 0
 
 
@@ -496,38 +495,38 @@ def cmd_key(args):
         KEY.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C",
                         f"tsconnect@{socket.gethostname()}", "-f", str(KEY)], check=True)
-        print(f"Creata la chiave {KEY}")
+        print(f"Created key {KEY}")
     pub = Path(str(KEY) + ".pub").read_text().strip()
-    print("\nRiga da aggiungere a ~/.ssh/authorized_keys sulla macchina remota:")
+    print("\nLine to add to ~/.ssh/authorized_keys on the remote machine:")
     print(f'from="{TAILNET_FROM}" {pub}')
     return 0
 
 
 def parse_allow(item):
-    """'[UTENTE:]/percorso/comando argomenti' -> (utente, comando). Default: root."""
+    """'[USER:]/path/command args' -> (user, command). Default: root."""
     runas, sep, cmd = item.partition(":")
     if not sep or runas.startswith("/"):
         runas, cmd = "root", item
     cmd = cmd.strip()
     if not USER_RE.match(runas):
-        raise Errore(f"Utente non valido in --allow: {runas!r}")
+        raise Error(f"Invalid user in --allow: {runas!r}")
     if not cmd.startswith("/"):
-        raise Errore(f"--allow vuole il percorso assoluto del comando (es. /usr/sbin/ufw status): {cmd!r}")
+        raise Error(f"--allow needs the absolute path of the command (e.g. /usr/sbin/ufw status): {cmd!r}")
     if any(c in cmd for c in ",\n\\"):
-        raise Errore(f"--allow non può contenere virgole, a capo o backslash: {cmd!r}")
+        raise Error(f"--allow cannot contain commas, newlines or backslashes: {cmd!r}")
     return runas, cmd
 
 
 def sudoers_lines(user, allow=(), full=False, sqlite_db=None, sqlite_owner=None, helper=DEFAULT_HELPER):
     if full:
         return [f"{user} ALL=(ALL) NOPASSWD: ALL"]
-    per_utente = {}
+    per_user = {}
     for item in allow:
         runas, cmd = parse_allow(item)
-        per_utente.setdefault(runas, []).append(cmd)
+        per_user.setdefault(runas, []).append(cmd)
     if sqlite_db:
-        per_utente.setdefault(sqlite_owner or "root", []).append(f"{helper} {sqlite_db}")
-    return [f"{user} ALL=({runas}) NOPASSWD: {', '.join(cmds)}" for runas, cmds in per_utente.items()]
+        per_user.setdefault(sqlite_owner or "root", []).append(f"{helper} {sqlite_db}")
+    return [f"{user} ALL=({runas}) NOPASSWD: {', '.join(cmds)}" for runas, cmds in per_user.items()]
 
 
 def sudoers_file(user):
@@ -535,32 +534,32 @@ def sudoers_file(user):
 
 
 def onboarding(alias, user, existing=False, allow=(), full=False, sqlite_db=None, sqlite_owner=None):
-    """Blocco da incollare sulla macchina nuova, da un utente che ha già sudo."""
+    """Block to paste on the new machine, from a user who already has sudo."""
     pub = Path(str(KEY) + ".pub").read_text().strip()
-    riga = f'from="{TAILNET_FROM}" {pub}'
+    key_line = f'from="{TAILNET_FROM}" {pub}'
     u = shlex.quote(user)
-    out = [f"# Su {alias}, da un utente che ha sudo. Incolla il blocco intero.", ""]
+    out = [f"# On {alias}, from a user with sudo. Paste the whole block.", ""]
     if not existing:
-        out += [f"# Utente dedicato: niente password; legge i log di sistema senza sudo",
+        out += ["# Dedicated user: no password; reads the system logs without sudo",
                 f'sudo useradd --create-home --shell /bin/bash --comment "tsconnect" {u}',
                 f"sudo usermod -aG systemd-journal,adm {u}", ""]
-    out += ["# Chiave della VPS, accettata solo da indirizzi Tailscale",
+    out += ["# Key of the connecting machine, accepted only from Tailscale addresses",
             f'H=$(getent passwd {u} | cut -d: -f6)',
             f'sudo install -d -m 700 -o {u} -g "$(id -gn {u})" "$H/.ssh"',
-            f'echo {shlex.quote(riga)} | sudo tee -a "$H/.ssh/authorized_keys" >/dev/null',
+            f'echo {shlex.quote(key_line)} | sudo tee -a "$H/.ssh/authorized_keys" >/dev/null',
             f'sudo chown {u}: "$H/.ssh/authorized_keys" && sudo chmod 600 "$H/.ssh/authorized_keys"', ""]
     if sqlite_db:
-        out += ["# Script fisso per copiare un database SQLite (sola lettura)",
+        out += ["# Fixed script to copy a SQLite database (read-only)",
                 f"sudo tee {DEFAULT_HELPER} >/dev/null <<'EOF'", helper_script(), "EOF",
                 f"sudo chmod 755 {DEFAULT_HELPER}", ""]
-    righe = sudoers_lines(user, allow, full, sqlite_db, sqlite_owner)
-    if righe:
+    rules = sudoers_lines(user, allow, full, sqlite_db, sqlite_owner)
+    if rules:
         dest = sudoers_file(user)
-        out += ["# Regole sudo: controllate con visudo PRIMA di installarle",
-                "sudo tee /tmp/tsconnect.sudoers >/dev/null <<'EOF'", *righe, "EOF",
+        out += ["# sudo rules: checked with visudo BEFORE they are installed",
+                "sudo tee /tmp/tsconnect.sudoers >/dev/null <<'EOF'", *rules, "EOF",
                 f"sudo visudo -cf /tmp/tsconnect.sudoers && sudo install -m 440 -o root -g root /tmp/tsconnect.sudoers {dest}",
                 "sudo rm -f /tmp/tsconnect.sudoers", ""]
-    out.append(f"# Poi dalla VPS: tsconnect check {alias}")
+    out.append(f"# Then, from the connecting machine: tsconnect check {alias}")
     return "\n".join(out)
 
 
@@ -576,39 +575,39 @@ def toml_str(s):
 
 def cmd_add(args):
     if not ALIAS_RE.match(args.alias):
-        raise Errore("Alias non valido: solo minuscole, cifre e trattini.")
+        raise Error("Invalid alias: lowercase letters, digits and hyphens only.")
     if not USER_RE.match(args.user):
-        raise Errore(f"Utente non valido: {args.user!r}")
+        raise Error(f"Invalid user: {args.user!r}")
     if args.alias in load_hosts():
-        raise Errore(f"{args.alias} è già in {HOSTS_FILE}.")
+        raise Error(f"{args.alias} is already in {HOSTS_FILE}.")
     if bool(args.sqlite_db) != bool(args.sqlite_owner):
-        raise Errore("--sqlite-db e --sqlite-owner vanno insieme (l'owner è l'utente che possiede il database).")
+        raise Error("--sqlite-db and --sqlite-owner go together (the owner is the user who owns the database).")
     if args.sudo_full and (args.allow or args.sqlite_db):
-        raise Errore("--sudo-full comprende già tutto: niente --allow o --sqlite-db insieme.")
+        raise Error("--sudo-full already covers everything: do not combine it with --allow or --sqlite-db.")
     ensure_key()
     allow = args.allow or []
     for item in allow:
-        parse_allow(item)  # valida prima di scrivere qualunque cosa
+        parse_allow(item)  # validate before writing anything
     if args.sqlite_owner and not USER_RE.match(args.sqlite_owner):
-        raise Errore(f"Utente non valido: {args.sqlite_owner!r}")
-    porte = sorted({22, *(int(x) for x in args.ports.split(",") if x.strip())}) if args.ports else [22]
-    livello = sudo_level(args.sudo_full, allow, args.sqlite_db)
-    blocco = (f"\n[hosts.{args.alias}]\n"
+        raise Error(f"Invalid user: {args.sqlite_owner!r}")
+    ports = sorted({22, *(int(x) for x in args.ports.split(",") if x.strip())}) if args.ports else [22]
+    level = sudo_level(args.sudo_full, allow, args.sqlite_db)
+    entry = (f"\n[hosts.{args.alias}]\n"
               f"tailscale = {toml_str(args.tailscale or args.alias)}\n"
               f"user = {toml_str(args.user)}\n"
               f"purpose = {toml_str(args.purpose or '')}\n"
-              f"ports = {json.dumps(porte)}  # porte che l'ACL deve aprire a questa macchina\n"
-              f"sudo = {toml_str(livello)}  # none | limited | full: cosa può fare l'utente con sudo\n")
+              f"ports = {json.dumps(ports)}  # ports the ACL must open to this machine\n"
+              f"sudo = {toml_str(level)}  # none | limited | full: what the user can do with sudo\n")
     if args.sqlite_db:
-        blocco += f"sqlite_helper = {toml_str(DEFAULT_HELPER)}\n"
-        blocco += f"notes = {toml_str(f'DB {args.sqlite_db}: tsconnect sqlite {args.alias} {args.sqlite_db} DEST --sudo-user {args.sqlite_owner}')}\n"
+        entry += f"sqlite_helper = {toml_str(DEFAULT_HELPER)}\n"
+        entry += f"notes = {toml_str(f'DB {args.sqlite_db}: tsconnect sqlite {args.alias} {args.sqlite_db} DEST --sudo-user {args.sqlite_owner}')}\n"
     if not HOSTS_FILE.exists():
-        HOSTS_FILE.write_text(f'# Macchine raggiungibili con tsconnect. Niente segreti qui.\ntag = "{DEFAULT_TAG}"\n')
+        HOSTS_FILE.write_text(f'# Machines reachable with tsconnect. No secrets here.\ntag = "{DEFAULT_TAG}"\n')
     with open(HOSTS_FILE, "a") as f:
-        f.write(blocco)
-    print(f"Aggiunta {args.alias} a {HOSTS_FILE} (sudo: {livello}).\n")
+        f.write(entry)
+    print(f"Added {args.alias} to {HOSTS_FILE} (sudo: {level}).\n")
     print(onboarding(args.alias, args.user, args.existing, allow, args.sudo_full, args.sqlite_db, args.sqlite_owner))
-    print("\nSe la policy Tailscale usa il tag: aggiornala con 'tsconnect acl'.")
+    print("\nIf your Tailscale policy uses the tag: update it with 'tsconnect acl'.")
     return 0
 
 
@@ -625,40 +624,40 @@ def acl_snippet(config, st):
 def cmd_acl(args):
     try:
         st = tailscale_status()
-    except Errore:
+    except Error:
         st = {}
     print(json.dumps(acl_snippet(load_config(), st), indent=2))
-    print("\n// Da unire alla policy in https://login.tailscale.com/admin/acls:")
-    print("// le grants sostituiscono quella predefinita src * -> dst * (che darebbe alla VPS accesso a tutto);")
-    print("// i tuoi dispositivi continuano a vedersi tutti, la VPS raggiunge solo le porte elencate.")
+    print("\n// Merge into the policy at https://login.tailscale.com/admin/acls:")
+    print("// these grants replace the default src * -> dst * (which would give the tagged machine access to everything);")
+    print("// your own devices still see each other, the tagged machine reaches only the listed ports.")
     return 0
 
 
 def cmd_doctor(args):
     ok = True
 
-    def riga(esito, testo, consiglio=""):
+    def item(passed, text, hint=""):
         nonlocal ok
-        ok &= esito
-        print(f"{'✓' if esito else '✗'} {testo}" + (f"  → {consiglio}" if consiglio and not esito else ""))
+        ok &= passed
+        print(f"{'✓' if passed else '✗'} {text}" + (f"  → {hint}" if hint and not passed else ""))
 
     for prog in ("tailscale", "ssh", "tar", "openssl"):
-        riga(bool(shutil.which(prog)), f"{prog} installato", "vedi README § Installazione")
+        item(bool(shutil.which(prog)), f"{prog} installed", "see README § Installation")
     if shutil.which("tailscale"):
         st = tailscale_status()
-        riga(st.get("BackendState") == "Running", f"Tailscale connesso (stato {st.get('BackendState')})",
+        item(st.get("BackendState") == "Running", f"Tailscale connected (state {st.get('BackendState')})",
              "sudo tailscale up ... (README)")
         tag = load_config().get("tag", DEFAULT_TAG)
-        riga(tag in ((st.get("Self") or {}).get("Tags") or []), f"questa macchina ha il tag {tag}",
-             "definisci il tag nella policy e rilancia tailscale up --advertise-tags")
+        item(tag in ((st.get("Self") or {}).get("Tags") or []), f"this machine has the tag {tag}",
+             "define the tag in the policy and run tailscale up --advertise-tags again")
         prefs = subprocess.run(["tailscale", "debug", "prefs"], capture_output=True, text=True)
         if prefs.returncode == 0:
             pr = json.loads(prefs.stdout)
-            riga(bool(pr.get("ShieldsUp")), "shields-up attivo (nessuno entra in questa macchina dalla tailnet)",
+            item(bool(pr.get("ShieldsUp")), "shields-up on (nobody in the tailnet can connect to this machine)",
                  "sudo tailscale set --shields-up")
-            riga(not pr.get("CorpDNS"), "DNS di sistema non toccato da Tailscale", "sudo tailscale set --accept-dns=false")
-    riga(KEY.exists(), f"chiave SSH dedicata {KEY}", "tsconnect key")
-    riga(HOSTS_FILE.exists(), f"registro macchine {HOSTS_FILE}", "tsconnect add ...")
+            item(not pr.get("CorpDNS"), "system DNS untouched by Tailscale", "sudo tailscale set --accept-dns=false")
+    item(KEY.exists(), f"dedicated SSH key {KEY}", "tsconnect key")
+    item(HOSTS_FILE.exists(), f"machine registry {HOSTS_FILE}", "tsconnect add ...")
     return 0 if ok else 1
 
 
@@ -668,76 +667,76 @@ def parser():
     ap = argparse.ArgumentParser(prog="tsconnect", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("status", help="stato di Tailscale e macchine visibili").set_defaults(fn=cmd_status)
-    sub.add_parser("hosts", help="macchine registrate in hosts.toml").set_defaults(fn=cmd_hosts)
-    sub.add_parser("doctor", help="controlla la configurazione locale").set_defaults(fn=cmd_doctor)
-    sub.add_parser("key", help="crea/mostra la chiave SSH dedicata").set_defaults(fn=cmd_key)
-    sub.add_parser("acl", help="stampa le regole ACL da mettere nella policy").set_defaults(fn=cmd_acl)
-    sub.add_parser("helper", help="stampa lo script sqlite-snapshot da installare sulle macchine remote").set_defaults(fn=cmd_helper)
+    sub.add_parser("status", help="Tailscale state and visible machines").set_defaults(fn=cmd_status)
+    sub.add_parser("hosts", help="machines registered in hosts.toml").set_defaults(fn=cmd_hosts)
+    sub.add_parser("doctor", help="check the local setup").set_defaults(fn=cmd_doctor)
+    sub.add_parser("key", help="create/show the dedicated SSH key").set_defaults(fn=cmd_key)
+    sub.add_parser("acl", help="print the ACL rules to put in the policy").set_defaults(fn=cmd_acl)
+    sub.add_parser("helper", help="print the sqlite-snapshot script to install on remote machines").set_defaults(fn=cmd_helper)
 
-    sub.add_parser("watch-script", help="stampa lo script tsconnect-watch (per installarlo a mano)").set_defaults(fn=cmd_watch_script)
+    sub.add_parser("watch-script", help="print the tsconnect-watch script (to install it by hand)").set_defaults(fn=cmd_watch_script)
 
-    s = sub.add_parser("install-watch", help="installa tsconnect-watch sulla macchina (serve sudo completo)")
+    s = sub.add_parser("install-watch", help="install tsconnect-watch on the machine (needs full sudo)")
     s.add_argument("host")
     s.set_defaults(fn=cmd_install_watch)
 
-    s = sub.add_parser("check", help="verifica raggiungibilità e raccoglie informazioni")
+    s = sub.add_parser("check", help="check reachability and gather information")
     s.add_argument("host")
     s.set_defaults(fn=cmd_check)
 
     def sudo_opts(s):
         g = s.add_mutually_exclusive_group()
-        g.add_argument("--sudo", action="store_true", help="esegue con sudo -n (root)")
-        g.add_argument("--sudo-user", metavar="UTENTE", help="esegue con sudo -n -u UTENTE")
+        g.add_argument("--sudo", action="store_true", help="run with sudo -n (root)")
+        g.add_argument("--sudo-user", metavar="USER", help="run with sudo -n -u USER")
 
-    s = sub.add_parser("run", help="esegue un comando sulla macchina: run HOST [--sudo] -- COMANDO")
+    s = sub.add_parser("run", help="run a command on the machine: run HOST [--sudo] -- COMMAND")
     s.add_argument("host")
     sudo_opts(s)
     s.add_argument("--timeout", type=int, default=300)
     s.set_defaults(fn=cmd_run)
 
-    s = sub.add_parser("pull", help="copia un file o una cartella dalla macchina")
+    s = sub.add_parser("pull", help="copy a file or a folder from the machine")
     s.add_argument("host")
     s.add_argument("remote")
-    s.add_argument("dest", help="cartella locale di destinazione")
+    s.add_argument("dest", help="local destination folder")
     sudo_opts(s)
     s.set_defaults(fn=cmd_pull)
 
-    s = sub.add_parser("sqlite", help="copia coerente di un database SQLite")
+    s = sub.add_parser("sqlite", help="consistent copy of a SQLite database")
     s.add_argument("host")
     s.add_argument("remote_db")
-    s.add_argument("dest", help="file locale di destinazione")
+    s.add_argument("dest", help="local destination file")
     sudo_opts(s)
-    s.add_argument("--helper", metavar="PERCORSO", help="script sqlite-snapshot sulla macchina (default: sqlite_helper in hosts.toml)")
+    s.add_argument("--helper", metavar="PATH", help="sqlite-snapshot script on the machine (default: sqlite_helper in hosts.toml)")
     s.add_argument("--force", action="store_true")
     s.add_argument("--timeout", type=int, default=600)
     s.set_defaults(fn=cmd_sqlite)
 
-    s = sub.add_parser("tls", help="mostra il certificato servito su una porta")
+    s = sub.add_parser("tls", help="show the certificate served on a port")
     s.add_argument("host")
     s.add_argument("port", type=int)
     s.set_defaults(fn=cmd_tls)
 
-    s = sub.add_parser("add", help="registra una nuova macchina")
+    s = sub.add_parser("add", help="register a new machine")
     s.add_argument("alias")
-    s.add_argument("--user", default="tsconnect", help="utente SSH sulla macchina (default: tsconnect, dedicato)")
-    s.add_argument("--existing", action="store_true", help="l'utente esiste già: aggiungi solo la chiave")
-    s.add_argument("--tailscale", help="nome nella tailnet, se diverso dall'alias")
+    s.add_argument("--user", default="tsconnect", help="SSH user on the machine (default: tsconnect, dedicated)")
+    s.add_argument("--existing", action="store_true", help="the user already exists: only add the key")
+    s.add_argument("--tailscale", help="name in the tailnet, if different from the alias")
     s.add_argument("--purpose")
-    s.add_argument("--ports", help="porte in più oltre alla 22, separate da virgola (es. 8000)")
-    g = s.add_argument_group("sudo (default: nessuno)")
-    g.add_argument("--allow", action="append", metavar="[UTENTE:]COMANDO",
-                   help="comando consentito con sudo, percorso assoluto; ripetibile (es. '/usr/sbin/ufw status verbose')")
-    g.add_argument("--sqlite-db", metavar="PERCORSO", help="database SQLite da poter copiare (installa sqlite-snapshot)")
-    g.add_argument("--sqlite-owner", metavar="UTENTE", help="utente che possiede il database")
-    g.add_argument("--sudo-full", action="store_true", help="sudo completo: l'utente è amministratore della macchina")
+    s.add_argument("--ports", help="extra ports besides 22, comma-separated (e.g. 8443)")
+    g = s.add_argument_group("sudo (default: none)")
+    g.add_argument("--allow", action="append", metavar="[USER:]COMMAND",
+                   help="command allowed with sudo, absolute path; repeatable (e.g. '/usr/sbin/ufw status verbose')")
+    g.add_argument("--sqlite-db", metavar="PATH", help="SQLite database that may be copied (installs sqlite-snapshot)")
+    g.add_argument("--sqlite-owner", metavar="USER", help="user who owns the database")
+    g.add_argument("--sudo-full", action="store_true", help="full sudo: the user is an administrator of the machine")
     s.set_defaults(fn=cmd_add)
     return ap
 
 
 def parse(argv):
-    """Il comando remoto è tutto ciò che segue il primo '--': lo separiamo prima di
-    argparse, che con i sottocomandi gestisce male sia '--' sia REMAINDER."""
+    """The remote command is everything after the first '--': we split it off before
+    argparse, which handles both '--' and REMAINDER poorly with subcommands."""
     argv = list(argv)
     command = []
     if "--" in argv:
@@ -752,11 +751,11 @@ def main(argv=None):
     args = parse(sys.argv[1:] if argv is None else argv)
     try:
         return args.fn(args)
-    except Errore as e:
-        print(f"errore: {e}", file=sys.stderr)
+    except Error as e:
+        print(f"error: {e}", file=sys.stderr)
         return 2
     except subprocess.TimeoutExpired as e:
-        print(f"errore: timeout dopo {e.timeout} s ({e.cmd[0]})", file=sys.stderr)
+        print(f"error: timeout after {e.timeout} s ({e.cmd[0]})", file=sys.stderr)
         return 2
 
 

@@ -1,4 +1,4 @@
-# Registro locale delle macchine e stato (known_hosts, log): restano su questa macchina.
+# Local machine registry and state (known_hosts, log): they stay on this machine.
 hosts.toml
 state/
 __pycache__/

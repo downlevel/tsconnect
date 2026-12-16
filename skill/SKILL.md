@@ -1,117 +1,118 @@
 ---
 name: tsconnect
-description: Raggiunge da questa macchina le altre macchine della tailnet Tailscale dell'utente (Raspberry, NAS, PC, altri server) via SSH con la CLI tsconnect (<DIR>/tsconnect) - verifica che una macchina sia raggiungibile, ne legge stato e configurazione, esegue comandi, copia file o una copia coerente di un database SQLite per analizzarla qui, controlla il certificato di un servizio, registra nuove macchine. Usala quando l'utente dice "collegati al raspberry/al pi/al nas/a <macchina>", "vai su <macchina> e controlla...", "prendi il db da <macchina>", "verifica la configurazione di <macchina>", "aggiungi una macchina a tsconnect", o dice /tsconnect.
+description: Reaches the other machines in the user's Tailscale tailnet (Raspberry Pi, NAS, PCs, other servers) from this machine over SSH with the tsconnect CLI (<DIR>/tsconnect) - checks that a machine is reachable, reads its state and configuration, runs commands, copies files or a consistent copy of a SQLite database to analyze here, checks a service's certificate, registers new machines. Use it when the user says "connect to the raspberry/the pi/the nas/<machine>", "go to <machine> and check...", "get the db from <machine>", "check the configuration of <machine>", "add a machine to tsconnect", or types /tsconnect.
 ---
 
-# Tailscale Connect
+# tsconnect
 
-Un solo eseguibile, **sempre con path assoluto** (la skill gira da qualunque cwd;
-`<DIR>` è la cartella di installazione, vedi README § Installazione):
+A single executable, **always with its absolute path** (the skill runs from any cwd;
+`<DIR>` is the install folder, see README § Installation):
 
 ```bash
-<DIR>/tsconnect <comando>
+<DIR>/tsconnect <command>
 ```
 
-Le macchine conosciute sono in `<DIR>/hosts.toml`
-(alias → nome nella tailnet, utente SSH, scopo, porte, note). Ogni accesso remoto è
-annotato in `<DIR>/state/log.jsonl`. Dettagli e installazione:
-`<DIR>/README.md`.
+Known machines are in `<DIR>/hosts.toml` (alias → name in the tailnet, SSH user,
+purpose, ports, notes). Every remote access is recorded in `<DIR>/state/log.jsonl`.
+Details and installation: `<DIR>/README.md`.
 
-| Comando | Cosa fa |
+| Command | What it does |
 |---|---|
-| `doctor` | controlla la configurazione locale (Tailscale, tag, shields-up, chiave, registro) |
-| `status` | macchine visibili nella tailnet, online, scadenza della chiave Tailscale |
-| `hosts` | macchine registrate, con stato e scopo |
-| `check HOST` | ping Tailscale, porta SSH, login, sistema, utente, sudo senza password |
-| `run HOST [--sudo \| --sudo-user U] [--timeout S] -- COMANDO` | esegue un comando |
-| `pull HOST PERCORSO DEST [--sudo...]` | copia un file o una cartella (tar via SSH) nella cartella DEST |
-| `sqlite HOST DB DEST [--sudo...]` | copia coerente di un DB SQLite (API di backup), con controllo integrità |
-| `tls HOST PORTA` | certificato servito sulla porta, e quali nomi Tailscale copre |
-| `install-watch HOST` | installa `tsconnect-watch` sulla macchina (modalità live, serve sudo completo) |
-| `key` | crea/mostra la chiave SSH dedicata e la riga per `authorized_keys` |
-| `add ALIAS [--user U --existing] [--tailscale NOME] [--purpose ...] [--ports 8000] [--allow CMD] [--sqlite-db DB --sqlite-owner U] [--sudo-full]` | registra una macchina e stampa il blocco da incollare lì |
-| `helper` | stampa lo script `sqlite-snapshot` |
-| `watch-script` | stampa lo script `tsconnect-watch`, per installarlo a mano |
-| `acl` | regole ACL da incollare nella policy Tailscale, generate da hosts.toml |
+| `doctor` | checks the local setup (Tailscale, tag, shields-up, key, registry) |
+| `status` | machines visible in the tailnet, online state, Tailscale key expiry |
+| `hosts` | registered machines, with state and purpose |
+| `check HOST` | Tailscale ping, SSH port, login, system, user, passwordless sudo |
+| `run HOST [--sudo \| --sudo-user U] [--timeout S] -- COMMAND` | runs a command |
+| `pull HOST PATH DEST [--sudo...]` | copies a file or a folder (tar over SSH) into the DEST folder |
+| `sqlite HOST DB DEST [--sudo...]` | consistent copy of a SQLite DB (backup API), with an integrity check |
+| `tls HOST PORT` | certificate served on the port, and which Tailscale names it covers |
+| `install-watch HOST` | installs `tsconnect-watch` on the machine (live mode, needs full sudo) |
+| `key` | creates/shows the dedicated SSH key and the `authorized_keys` line |
+| `add ALIAS [--user U --existing] [--tailscale NAME] [--purpose ...] [--ports 8443] [--allow CMD] [--sqlite-db DB --sqlite-owner U] [--sudo-full]` | registers a machine and prints the block to paste there |
+| `helper` | prints the `sqlite-snapshot` script |
+| `watch-script` | prints the `tsconnect-watch` script, to install it by hand |
+| `acl` | ACL rules to paste into the Tailscale policy, generated from hosts.toml |
 
-## 1. Prima di tutto
+## 1. First things first
 
-1. `tsconnect doctor`. Se Tailscale manca o non è connesso su questa macchina, **non
-   installarlo né lanciare `tailscale up` senza chiedere**: proponi i passi del README
-   (§ Installazione) e aspetta il sì dell'utente. Il login lo fa l'utente aprendo il link.
-2. `tsconnect hosts`. Se la macchina richiesta non c'è, vedi § 4.
-3. `tsconnect check HOST` prima del primo `run` della sessione: dice subito se il problema
-   è la tailnet, l'ACL, il firewall remoto o la chiave.
+1. `tsconnect doctor`. If Tailscale is missing or not connected on this machine, **do
+   not install it or run `tailscale up` without asking**: propose the steps in the
+   README (§ Installation) and wait for the user's yes. The user does the login by
+   opening the link.
+2. `tsconnect hosts`. If the requested machine is not there, see § 4.
+3. `tsconnect check HOST` before the first `run` of the session: it tells right away
+   whether the problem is the tailnet, the ACL, the remote firewall or the key.
 
-## 2. Regola d'oro: solo lettura senza chiedere
+## 2. Golden rule: read-only without asking
 
-Senza conferma puoi: `status`, `hosts`, `check`, `tls`, `pull`, `sqlite`, e `run` con
-comandi **che leggono** (`cat`, `ls`, `systemctl status`, `journalctl`, `ufw status`,
-`df`, `ss -tlnp`, `sqlite3 -readonly`...), anche con `--sudo` quando servono permessi.
+Without confirmation you may use: `status`, `hosts`, `check`, `tls`, `pull`, `sqlite`,
+and `run` with commands **that read** (`cat`, `ls`, `systemctl status`, `journalctl`,
+`ufw status`, `df`, `ss -tlnp`, `sqlite3 -readonly`...), also with `--sudo` when
+permissions require it.
 
-Prima di qualunque comando che **modifica** la macchina remota (installare/aggiornare
-pacchetti, scrivere o cancellare file, `systemctl restart/enable`, cambiare firewall,
-utenti, crontab, configurazioni, `tailscale set/up`, riavviare) **fermati e chiedi**,
-indicando il comando esatto e la macchina. Il sì vale per quel comando, non per i successivi.
-Nel dubbio se un comando scrive, consideralo una modifica.
+Before any command that **changes** the remote machine (installing/upgrading packages,
+writing or deleting files, `systemctl restart/enable`, changing firewall, users,
+crontab, configuration, `tailscale set/up`, rebooting) **stop and ask**, stating the
+exact command and the machine. A yes covers that command, not the next ones. If unsure
+whether a command writes, treat it as a change.
 
-## 3. Dati copiati dalle macchine
+## 3. Data copied from the machines
 
-- Metti le copie (`pull`, `sqlite`) nella **cartella scratchpad della sessione**, mai
-  dentro un repo o in `/tmp`. Alla fine dell'analisi cancellale e dillo all'utente.
-- Sono spesso dati personali (spese, documenti, log): non inviarli a servizi esterni,
-  non pubblicarli in artifact senza che l'utente lo chieda.
-- Per i DB SQLite usa sempre `sqlite`, mai `pull` del file `.db`: con il database in uso
-  (WAL) la copia del file può risultare incoerente. Poi apri la copia in sola lettura
-  (`sqlite3 -readonly` o `file:...?mode=ro` in Python).
-- Se serve un utente specifico per leggere il DB (es. il servizio che lo possiede):
-  `--sudo-user UTENTE`; richiede sudo senza password sulla macchina (lo dice `check`).
+- Put copies (`pull`, `sqlite`) in the **session scratchpad folder**, never inside a
+  repo or in `/tmp`. When the analysis is done, delete them and tell the user.
+- They are often personal data (expenses, documents, logs): do not send them to
+  external services, do not publish them in artifacts unless the user asks.
+- For SQLite DBs always use `sqlite`, never `pull` of the `.db` file: with the database
+  in use (WAL) a file copy can be inconsistent. Then open the copy read-only
+  (`sqlite3 -readonly` or `file:...?mode=ro` in Python).
+- If a specific user is needed to read the DB (e.g. the service that owns it):
+  `--sudo-user USER`; it requires passwordless sudo on the machine (`check` shows it).
 
-## 4. Aggiungere una macchina
+## 4. Adding a machine
 
-1. `tsconnect status` per vedere il nome esatto nella tailnet.
-2. Chiedi all'utente lo scopo della macchina e **il livello di sudo** (vedi README §
-   Aggiungere una macchina): nessuno (default), limitato a comandi precisi
-   (`--allow`, `--sqlite-db/--sqlite-owner`) o completo (`--sudo-full`). Consiglia il
-   minimo che serve per lo scopo dichiarato e spiega il rischio del completo: chi
-   entrasse in questa macchina avrebbe anche quella.
-3. `tsconnect add ALIAS ...` stampa un blocco da incollare **sulla macchina remota** da
-   un utente con sudo: lo esegue l'utente, tu non hai ancora accesso. Consiglia di
-   incollarlo intero (righe spezzate = passi saltati). Le regole sudo sono verificate
-   con `visudo -cf` prima di essere installate.
-4. Se la tailnet usa il tag: `tsconnect acl` stampa la policy aggiornata da applicare
-   nella console (https://login.tailscale.com/admin/acls). Lo fa l'utente.
-5. `tsconnect check ALIAS`: mostra anche cosa l'utente può fare con sudo.
+1. `tsconnect status` to see the exact name in the tailnet.
+2. Ask the user for the machine's purpose and **the sudo level** (see README § Adding a
+   machine to reach): none (default), limited to exact commands (`--allow`,
+   `--sqlite-db/--sqlite-owner`) or full (`--sudo-full`). Recommend the minimum needed
+   for the stated purpose and explain the risk of full sudo: whoever got into this
+   machine would get that one too.
+3. `tsconnect add ALIAS ...` prints a block to paste **on the remote machine** as a
+   user with sudo: the user runs it, you do not have access yet. Recommend pasting it
+   whole (broken lines = skipped steps). The sudo rules are checked with `visudo -cf`
+   before being installed.
+4. If the tailnet uses the tag: `tsconnect acl` prints the updated policy to apply in
+   the console (https://login.tailscale.com/admin/acls). The user does this.
+5. `tsconnect check ALIAS`: it also shows what the user can do with sudo.
 
-Se un compito richiede un permesso che l'utente remoto non ha (`sudo: a password is
-required`, `Permission denied`): **non cercare strade alternative**. Dì quale comando
-servirebbe e proponi all'utente come allargare i permessi (regola in
-`/etc/sudoers.d/` sulla macchina, poi `sudo` in `hosts.toml`), oppure di eseguirlo lui.
+If a task needs a permission the remote user does not have (`sudo: a password is
+required`, `Permission denied`): **do not look for workarounds**. Say which command
+would be needed and propose to the user how to widen the permissions (a rule in
+`/etc/sudoers.d/` on the machine, then `sudo` in `hosts.toml`), or to run it themselves.
 
-## 5. Modalità live
+## 5. Live mode
 
-Se la macchina ha `live = true` in `hosts.toml`, tutto ciò che esegui compare in
-tempo reale sul suo schermo, se l'utente ha `tsconnect-watch` aperto. Conseguenze:
-- l'utente può star guardando, o registrando una demo: comandi leggibili, uno scopo per
-  comando, niente righe chilometriche quando se ne possono fare due chiare;
-- non mostrare segreti a schermo (vale sempre, qui ancora di più): niente `cat` di `.env`
-  o chiavi, filtra l'output alla fonte;
-- `sqlite` e `pull` compaiono solo come riga riassuntiva, senza i dati.
+If the machine has `live = true` in `hosts.toml`, everything you run appears in real
+time on its screen, if the user has `tsconnect-watch` open. Consequences:
+- the user may be watching, or recording a demo: readable commands, one purpose per
+  command, no endless one-liners when two clear ones will do;
+- do not show secrets on screen (always true, even more so here): no `cat` of `.env`
+  or keys, filter the output at the source;
+- `sqlite` and `pull` only show up as a one-line summary, without the data.
 
-Installare `tsconnect-watch` (`install-watch`) è una modifica alla macchina: chiedi prima.
+Installing `tsconnect-watch` (`install-watch`) is a change to the machine: ask first.
 
-## 6. Errori comuni
+## 6. Common errors
 
-- `porta 22: NON raggiungibile` → ACL Tailscale senza la porta per il tag di questa
-  macchina (`tsconnect acl`), oppure firewall remoto (es. ufw che apre 22 solo su
-  `tailscale0`: va bene, ma deve aprirla).
-- `Permission denied (publickey)` → chiave non in `authorized_keys` dell'utente remoto.
-- `sudo: a password is required` → il comando non è tra quelli consentiti all'utente
-  remoto (`check` li elenca): vedi § 4, ultimo paragrafo.
-- `REMOTE HOST IDENTIFICATION HAS CHANGED` → **non** cancellare la riga da
-  `state/known_hosts` da solo: riferiscilo all'utente (macchina reinstallata o problema).
-- La chiave Tailscale di una macchina in `status` risulta in scadenza o scaduta → avvisa
-  l'utente: va disattivata la key expiry nella console, altrimenti la macchina sparisce.
+- `port 22: NOT reachable` → Tailscale ACL without the port for this machine's tag
+  (`tsconnect acl`), or the remote firewall (e.g. ufw opening 22 only on `tailscale0`:
+  that is fine, but it must open it).
+- `Permission denied (publickey)` → key not in the remote user's `authorized_keys`.
+- `sudo: a password is required` → the command is not among those allowed to the
+  remote user (`check` lists them): see § 4, last paragraph.
+- `REMOTE HOST IDENTIFICATION HAS CHANGED` → do **not** delete the line from
+  `state/known_hosts` yourself: report it to the user (reinstalled machine, or a problem).
+- A machine's Tailscale key shows as expiring or expired in `status` → warn the user:
+  key expiry must be disabled in the console, otherwise the machine disappears.
 
-Non stampare segreti trovati sulle macchine (file `.env`, chiavi, token): se un comando
-li mostrerebbe, filtra o descrivi solo che ci sono.
+Do not print secrets found on the machines (`.env` files, keys, tokens): if a command
+would show them, filter it or just say they are there.
