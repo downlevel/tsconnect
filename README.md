@@ -34,7 +34,7 @@ Or type `/tsconnect`.
 
 The limits live in two places.
 
-**Rules the skill gives Claude** (`skill/SKILL.md`):
+**Rules the skill gives Claude** (`skills/tsconnect/SKILL.md`):
 - **Read freely, ask before changing anything.** Installing, restarting, editing
   configuration: Claude stops and asks, naming the exact command and machine. A yes
   covers that command only.
@@ -71,27 +71,43 @@ Claude runs there, in real time (see [Live mode](#live-mode-see-on-the-machine-w
   machine names itself by reading `tailscale status --json`.
 - **Never interactive** (`BatchMode`, timeouts, stdin closed): an agent cannot answer a
   password prompt, so it must get a clear error instead of hanging.
-- **Every access is logged** in `state/log.jsonl`: which machine, which command, when.
+- **Every access is logged** in `~/.config/tsconnect/state/log.jsonl`: which machine, which command, when.
 - **Host keys are pinned on first connection** (`accept-new`) in a separate
   `state/known_hosts`. If a key later changes, the connection is refused.
 
 ## Installation
 
-Install it on the machine where Claude Code runs (a VPS, a home server...). Pick an
-install folder, for example `/opt/tsconnect`:
+Install it on the machine where Claude Code runs (a VPS, a home server...), with one
+command (Claude Code 2.1.292 or later):
 
 ```bash
-DIR=/opt/tsconnect
-git clone https://github.com/downlevel/tsconnect.git "$DIR"
-cp "$DIR/hosts.example.toml" "$DIR/hosts.toml"   # then edit it
-"$DIR/tsconnect" key
-
-# the Claude Code skill, with the install path in place of <DIR>
-mkdir -p ~/.claude/skills/tsconnect
-sed "s#<DIR>#$DIR#g" "$DIR/skill/SKILL.md" > ~/.claude/skills/tsconnect/SKILL.md
+claude plugin install tsconnect --marketplace downlevel/tsconnect
 ```
 
-After a `git pull` that changes `skill/SKILL.md`, run the last command again.
+or, inside a Claude Code session, `/plugin install tsconnect --marketplace downlevel/tsconnect`.
+Update it with `claude plugin update tsconnect@tsconnect`.
+
+That installs the skill and the CLI. What stays on this machine, and survives updates,
+lives in `~/.config/tsconnect/` (`$XDG_CONFIG_HOME/tsconnect`): `hosts.toml`, written by
+`tsconnect add`, and `state/` (pinned host keys, access log). The SSH key is
+`~/.ssh/tailscale_connect_ed25519`. Then set up Tailscale (below) and ask Claude to
+*"create the tsconnect key and run tsconnect doctor"*: the checklist shows what is left.
+
+### Without the plugin system
+
+To run the CLI by hand too, or on an older Claude Code, clone the repo and link the
+skill folder; a `git pull` then updates both:
+
+```bash
+git clone https://github.com/downlevel/tsconnect.git ~/tsconnect
+mkdir -p ~/.claude/skills
+ln -s ~/tsconnect/skills/tsconnect ~/.claude/skills/tsconnect
+~/tsconnect/tsconnect key
+```
+
+Installs from before this layout, with `hosts.toml` next to the script, keep using that
+folder: nothing to migrate. To move to `~/.config/tsconnect/`, move `hosts.toml` and
+`state/` there.
 
 ### Tailscale on Debian or Ubuntu
 
@@ -223,7 +239,7 @@ appear on screen. Prepare commands chosen for the purpose.
 ## Using the CLI directly
 
 Claude runs these commands for you, but you can run them yourself too. See
-`tsconnect --help` and the table in `skill/SKILL.md`. The remote command for `run`
+`tsconnect --help` and the table in `skills/tsconnect/SKILL.md`. The remote command for `run`
 always goes after `--`:
 
 ```bash
@@ -234,7 +250,8 @@ tsconnect tls homeserver 8443
 ```
 
 Environment variables: `TSCONNECT_HOSTS` (path of `hosts.toml`), `TSCONNECT_STATE`
-(state folder), `TSCONNECT_KEY` (SSH key), `TSCONNECT_LIVE` (`0`/`1`, overrides `live`).
+(state folder; both default to `~/.config/tsconnect/`), `TSCONNECT_KEY` (SSH key),
+`TSCONNECT_LIVE` (`0`/`1`, overrides `live`).
 
 ## Tests
 

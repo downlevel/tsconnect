@@ -1,0 +1,8 @@
+{
+  "name": "tsconnect",
+  "description": "Let Claude reach the machines in your Tailscale network (Raspberry Pi, NAS, home servers) over SSH, within the limits you set on each one.",
+  "homepage": "https://downlevel.github.io/tsconnect/",
+  "repository": "https://github.com/downlevel/tsconnect",
+  "license": "MIT",
+  "keywords": ["tailscale", "ssh", "homelab", "raspberry-pi", "sqlite"]
+}

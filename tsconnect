@@ -4,7 +4,8 @@
 Standard library only. Every command is non-interactive (BatchMode, timeouts): it is
 meant to be used by an agent, which cannot answer password prompts or confirmations.
 Known machines live in hosts.toml (see hosts.example.toml); every remote access is
-recorded in state/log.jsonl.
+recorded in state/log.jsonl. Both sit in ~/.config/tsconnect/ ($XDG_CONFIG_HOME), or
+next to this script for installs that already keep a hosts.toml there.
 """
 
 import argparse
@@ -22,8 +23,21 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-HOSTS_FILE = Path(os.environ.get("TSCONNECT_HOSTS", ROOT / "hosts.toml"))
-STATE = Path(os.environ.get("TSCONNECT_STATE", ROOT / "state"))
+
+
+def data_dir(root=ROOT, environ=os.environ, home=None):
+    """Where hosts.toml and state/ live. Not next to the script by default: a Claude Code
+    plugin is installed in a cache folder that is replaced on every update. Installs that
+    already keep a hosts.toml next to the script go on using it."""
+    if (root / "hosts.toml").exists():
+        return root
+    config = environ.get("XDG_CONFIG_HOME") or Path(home or Path.home()) / ".config"
+    return Path(config) / "tsconnect"
+
+
+DATA = data_dir()
+HOSTS_FILE = Path(os.environ.get("TSCONNECT_HOSTS", DATA / "hosts.toml"))
+STATE = Path(os.environ.get("TSCONNECT_STATE", DATA / "state"))
 KNOWN_HOSTS = STATE / "known_hosts"
 LOG = STATE / "log.jsonl"
 KEY = Path(os.environ.get("TSCONNECT_KEY", Path.home() / ".ssh" / "tailscale_connect_ed25519"))
@@ -602,6 +616,7 @@ def cmd_add(args):
         entry += f"sqlite_helper = {toml_str(DEFAULT_HELPER)}\n"
         entry += f"notes = {toml_str(f'DB {args.sqlite_db}: tsconnect sqlite {args.alias} {args.sqlite_db} DEST --sudo-user {args.sqlite_owner}')}\n"
     if not HOSTS_FILE.exists():
+        HOSTS_FILE.parent.mkdir(parents=True, exist_ok=True)
         HOSTS_FILE.write_text(f'# Machines reachable with tsconnect. No secrets here.\ntag = "{DEFAULT_TAG}"\n')
     with open(HOSTS_FILE, "a") as f:
         f.write(entry)

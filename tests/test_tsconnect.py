@@ -73,6 +73,21 @@ class RemoteCommand(unittest.TestCase):
                          "sudo -n -u myapp /usr/local/bin/sqlite-snapshot /var/lib/x.db")
 
 
+class DataDir(unittest.TestCase):
+    def test_defaults_to_config_folder(self):
+        with tempfile.TemporaryDirectory() as t:
+            root, home = Path(t) / "app", Path(t) / "home"
+            root.mkdir()
+            self.assertEqual(ts.data_dir(root, {}, home), home / ".config" / "tsconnect")
+            self.assertEqual(ts.data_dir(root, {"XDG_CONFIG_HOME": t + "/xdg"}, home), Path(t) / "xdg" / "tsconnect")
+
+    def test_existing_install_keeps_hosts_next_to_script(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "hosts.toml").write_text("")
+            self.assertEqual(ts.data_dir(root, {"XDG_CONFIG_HOME": t + "/xdg"}, root), root)
+
+
 class AddAndAcl(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

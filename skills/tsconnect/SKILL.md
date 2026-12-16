@@ -1,20 +1,21 @@
 ---
 name: tsconnect
-description: Reaches the other machines in the user's Tailscale tailnet (Raspberry Pi, NAS, PCs, other servers) from this machine over SSH with the tsconnect CLI (<DIR>/tsconnect) - checks that a machine is reachable, reads its state and configuration, runs commands, copies files or a consistent copy of a SQLite database to analyze here, checks a service's certificate, registers new machines. Use it when the user says "connect to the raspberry/the pi/the nas/<machine>", "go to <machine> and check...", "get the db from <machine>", "check the configuration of <machine>", "add a machine to tsconnect", or types /tsconnect.
+description: Reaches the other machines in the user's Tailscale tailnet (Raspberry Pi, NAS, PCs, other servers) from this machine over SSH with the tsconnect CLI - checks that a machine is reachable, reads its state and configuration, runs commands, copies files or a consistent copy of a SQLite database to analyze here, checks a service's certificate, registers new machines. Use it when the user says "connect to the raspberry/the pi/the nas/<machine>", "go to <machine> and check...", "get the db from <machine>", "check the configuration of <machine>", "add a machine to tsconnect", or types /tsconnect.
 ---
 
 # tsconnect
 
-A single executable, **always with its absolute path** (the skill runs from any cwd;
-`<DIR>` is the install folder, see README § Installation):
+A single executable, **always with its absolute path** (the skill runs from any cwd):
 
 ```bash
-<DIR>/tsconnect <command>
+${CLAUDE_SKILL_DIR}/tsconnect <command>
 ```
 
-Known machines are in `<DIR>/hosts.toml` (alias → name in the tailnet, SSH user,
-purpose, ports, notes). Every remote access is recorded in `<DIR>/state/log.jsonl`.
-Details and installation: `<DIR>/README.md`.
+Below, `tsconnect` stands for that path. Known machines are in `hosts.toml` (alias →
+name in the tailnet, SSH user, purpose, ports, notes) and every remote access is
+recorded in `state/log.jsonl`, both in the data folder: `~/.config/tsconnect/`, or the
+folder `tsconnect doctor` names. Details and installation: the project README,
+https://github.com/downlevel/tsconnect.
 
 | Command | What it does |
 |---|---|
@@ -110,7 +111,7 @@ Installing `tsconnect-watch` (`install-watch`) is a change to the machine: ask f
 - `sudo: a password is required` → the command is not among those allowed to the
   remote user (`check` lists them): see § 4, last paragraph.
 - `REMOTE HOST IDENTIFICATION HAS CHANGED` → do **not** delete the line from
-  `state/known_hosts` yourself: report it to the user (reinstalled machine, or a problem).
+  `state/known_hosts` (in the data folder) yourself: report it to the user (reinstalled machine, or a problem).
 - A machine's Tailscale key shows as expiring or expired in `status` → warn the user:
   key expiry must be disabled in the console, otherwise the machine disappears.
 

@@ -391,21 +391,17 @@ Copied to app.db (2840 KiB, integrity ok, 7 tables)
       <p class="muted lead-in">Install it where Claude Code runs, for example a VPS or a home server: Linux with Python 3.11+, <code>ssh</code>, <code>tar</code>, <code>openssl</code> and Tailscale. Each machine Claude should reach needs sshd and Tailscale, plus <code>python3</code> for database copies.</p>
       <ol class="steps">
         <li>
-          <strong>Get tsconnect and add the skill to Claude Code</strong>
-<pre class="code"><code>DIR=/opt/tsconnect
-git clone https://github.com/downlevel/tsconnect.git "$DIR"
-cp "$DIR/hosts.example.toml" "$DIR/hosts.toml"
-"$DIR/tsconnect" key
-mkdir -p ~/.claude/skills/tsconnect
-sed "s#&lt;DIR&gt;#$DIR#g" "$DIR/skill/SKILL.md" &gt; ~/.claude/skills/tsconnect/SKILL.md</code></pre>
+          <strong>Install the plugin in Claude Code</strong>, one command (Claude Code 2.1.292+):
+<pre class="code"><code>claude plugin install tsconnect --marketplace downlevel/tsconnect</code></pre>
+          Your machine list and access log live in <code>~/.config/tsconnect/</code> and survive updates (<code>claude plugin update tsconnect@tsconnect</code>). Prefer a plain clone? See the <a href="https://github.com/downlevel/tsconnect#without-the-plugin-system">README</a>.
         </li>
         <li>
           <strong>Add the tag to your Tailscale policy</strong>, in the <a href="https://login.tailscale.com/admin/acls">admin console</a>. <code>tsconnect acl</code> prints the <code>tagOwners</code>, <code>hosts</code> and <code>grants</code> to merge in. The grants replace the default "everyone reaches everything" rule.
         </li>
         <li>
           <strong>Join the tailnet as a tagged, shielded node</strong>
-<pre class="code"><code>sudo tailscale up --hostname=myvps --advertise-tags=tag:vps --shields-up --accept-dns=false
-tsconnect doctor</code></pre>
+<pre class="code"><code>sudo tailscale up --hostname=myvps --advertise-tags=tag:vps --shields-up --accept-dns=false</code></pre>
+          Then ask Claude to <em>“create the tsconnect key and run tsconnect doctor”</em>.
         </li>
         <li>
           <strong>Add your first machine.</strong> Ask Claude <em>"add my raspberry to tsconnect"</em>: it will ask what the machine is for and how much access to give. Or do it yourself, then paste the printed block on the machine:
