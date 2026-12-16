@@ -1,19 +1,59 @@
 <p align="center"><img src="docs/mark.png" alt="tsconnect logo" width="120"></p>
 
-# tsconnect
+# tsconnect — let Claude reach your home machines, safely
 
 **Website: <https://downlevel.github.io/tsconnect/>**
 
-Lets one machine, for example a VPS, reach the other machines in its Tailscale network
-(Raspberry Pi, NAS, PCs, other servers). It connects over SSH to inspect them, read
-their configuration and copy data from them, including a consistent copy of a SQLite
-database to analyze locally. It is usually driven by an agent (Claude Code) through the
-`tsconnect` skill, but it works just as well by hand.
+tsconnect is a [Claude Code](https://docs.claude.com/en/docs/claude-code/overview)
+skill that gives Claude access to the machines in your
+[Tailscale](https://tailscale.com) network: Raspberry Pi, NAS, home servers, PCs.
+Ask in plain words and Claude checks them, reads logs and configuration, runs
+commands and pulls a consistent copy of a SQLite database to analyze. You decide what
+it may do on each machine, and it asks before changing anything.
 
-It uses only the Python 3.11+ standard library and the `tailscale`, `ssh`, `tar` and
-`openssl` commands. No virtualenv needed.
+Under the hood the skill drives `tsconnect`, a small CLI (Python 3.11+ standard
+library only, plus `tailscale`, `ssh`, `tar` and `openssl`) that you can also use by
+hand or from any other agent.
 
-## Design, and why
+## What you can ask Claude
+
+Once a machine is registered, you talk about it by name:
+
+- *"Is everything OK on the NAS?"*: disk space, load, failed services, recent errors.
+- *"Why did myapp crash last night?"*: service status and logs around that time.
+- *"Get the database from the Pi and tell me how many expenses I added this month."*:
+  a consistent copy, opened read-only, deleted afterwards.
+- *"Is the firewall on the Pi set up right?"*, *"Is the certificate on port 8443 about
+  to expire?"*
+- *"Add my new server to tsconnect"*: Claude asks what it is for and how much access to
+  give, then prints the block to paste on it.
+
+Or type `/tsconnect`.
+
+## How Claude stays within bounds
+
+The limits live in two places.
+
+**Rules the skill gives Claude** (`skill/SKILL.md`):
+- **Read freely, ask before changing anything.** Installing, restarting, editing
+  configuration: Claude stops and asks, naming the exact command and machine. A yes
+  covers that command only.
+- **No workarounds.** If a permission is missing, Claude says which rule would be
+  needed instead of trying another way in.
+- **Copied data stays private.** Copies go to the session scratchpad, are opened
+  read-only and deleted afterwards; secrets found on the machines are never printed.
+
+**Permissions the machines enforce**, whatever the agent tries:
+- a dedicated user and SSH key, valid only from Tailscale addresses;
+- sudo rules you choose per machine (none, a list of exact commands, or full), checked
+  with `visudo` and enforced by the machine itself;
+- only the ports you list are open to the machine Claude runs on, and nothing in the
+  tailnet can connect back to it.
+
+With **live mode** you can also watch, on the remote machine's screen, every command
+Claude runs there, in real time (see [Live mode](#live-mode-see-on-the-machine-what-is-happening)).
+
+## Under the hood: design, and why
 
 - **Plain SSH with a dedicated key** (`~/.ssh/tailscale_connect_ed25519`), carried over
   the Tailscale network. It works on any machine running sshd, does not depend on
@@ -35,9 +75,10 @@ It uses only the Python 3.11+ standard library and the `tailscale`, `ssh`, `tar`
 - **Host keys are pinned on first connection** (`accept-new`) in a separate
   `state/known_hosts`. If a key later changes, the connection is refused.
 
-## Installation on the connecting machine
+## Installation
 
-Pick an install folder, for example `/opt/tsconnect`:
+Install it on the machine where Claude Code runs (a VPS, a home server...). Pick an
+install folder, for example `/opt/tsconnect`:
 
 ```bash
 DIR=/opt/tsconnect
@@ -84,7 +125,12 @@ device has no key expiry.
 
 Check everything with `tsconnect doctor`.
 
-## Adding a machine to reach
+## Adding a machine for Claude to reach
+
+The easiest way is to ask Claude: *"add my raspberry to tsconnect"*. It asks what the
+machine is for and which sudo level to give, recommends the minimum, and runs
+`tsconnect add` for you; you paste the printed block on the machine. The steps below
+are what happens, if you prefer to do it yourself.
 
 Every machine is added the same way. Only what the user may do with sudo changes, and
 that is decided case by case.
@@ -143,10 +189,10 @@ Port 8443 is for `tsconnect tls homeserver 8443`. The database is copied with
 
 ## Live mode: see on the machine what is happening
 
-With `live = true` in a machine's entry in `hosts.toml`, every command run from here is
-shown **on the remote machine**, in real time: a header with the time, the output, and
-the outcome in green or red with its duration. Useful to keep an eye on what the agent
-does, or for a demo with the two consoles side by side.
+With `live = true` in a machine's entry in `hosts.toml`, every command Claude (or you)
+runs from here is shown **on the remote machine**, in real time: a header with the
+time, the output, and the outcome in green or red with its duration. Useful to keep an
+eye on what the agent does, or for a demo with the two consoles side by side.
 
 ```bash
 tsconnect install-watch homeserver    # installs /usr/local/bin/tsconnect-watch (needs full sudo)
@@ -174,9 +220,10 @@ caller: stdout and stderr stay separate and the exit code is the command's own.
 **Before recording a demo:** tailnet names and IPs, users, paths and command output all
 appear on screen. Prepare commands chosen for the purpose.
 
-## Commands
+## Using the CLI directly
 
-See `tsconnect --help` and the table in `skill/SKILL.md`. The remote command for `run`
+Claude runs these commands for you, but you can run them yourself too. See
+`tsconnect --help` and the table in `skill/SKILL.md`. The remote command for `run`
 always goes after `--`:
 
 ```bash
