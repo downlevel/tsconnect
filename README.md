@@ -1,12 +1,13 @@
 <p align="center"><img src="docs/mark.png" alt="tsconnect logo" width="120"></p>
 
-# tsconnect — let Claude reach your home machines, safely
+# tsconnect — let Claude reach your Linux machines, safely
 
 **Website: <https://downlevel.github.io/tsconnect/>**
 
 tsconnect is a [Claude Code](https://docs.claude.com/en/docs/claude-code/overview)
-skill that gives Claude access to the machines in your
-[Tailscale](https://tailscale.com) network: Raspberry Pi, NAS, home servers, PCs.
+skill that gives Claude access to any Linux machine in your
+[Tailscale](https://tailscale.com) network: cloud servers, VPSes, workstations, home
+servers, a NAS or a Raspberry Pi.
 Ask in plain words and Claude checks them, reads logs and configuration, runs
 commands and pulls a consistent copy of a SQLite database to analyze. You decide what
 it may do on each machine, and it asks before changing anything.
@@ -19,11 +20,11 @@ hand or from any other agent.
 
 Once a machine is registered, you talk about it by name:
 
-- *"Is everything OK on the NAS?"*: disk space, load, failed services, recent errors.
+- *"Is everything OK on the production server?"*: disk space, load, failed services, recent errors.
 - *"Why did myapp crash last night?"*: service status and logs around that time.
 - *"Get the database from the Pi and tell me how many expenses I added this month."*:
   a consistent copy, opened read-only, deleted afterwards.
-- *"Is the firewall on the Pi set up right?"*, *"Is the certificate on port 8443 about
+- *"Is the firewall on the new VPS set up right?"*, *"Is the certificate on port 8443 about
   to expire?"*
 - *"Add my new server to tsconnect"*: Claude asks what it is for and how much access to
   give, then prints the block to paste on it.
@@ -64,7 +65,7 @@ Claude runs there, in real time (see [Live mode](#live-mode-see-on-the-machine-w
   the Internet.
 - **The connecting machine joins with an ACL tag** (`tag:vps`). The policy opens to it
   only the ports listed in `hosts.toml`. A machine exposed to the Internet, such as a
-  VPS, should not see your whole home network.
+  VPS, should not see your whole network.
 - **`--shields-up`**: no machine in the tailnet can open connections to the connecting
   machine. None are needed, since connections only ever start from it.
 - **`--accept-dns=false`**: Tailscale leaves the system DNS alone. `tsconnect` resolves
@@ -143,7 +144,7 @@ Check everything with `tsconnect doctor`.
 
 ## Adding a machine for Claude to reach
 
-The easiest way is to ask Claude: *"add my raspberry to tsconnect"*. It asks what the
+The easiest way is to ask Claude: *"add my new server to tsconnect"*. It asks what the
 machine is for and which sudo level to give, recommends the minimum, and runs
 `tsconnect add` for you; you paste the printed block on the machine. The steps below
 are what happens, if you prefer to do it yourself.
@@ -189,6 +190,8 @@ To widen the permissions of a machine already registered, edit its file in
 `/etc/sudoers.d/` on the machine, then `sudo` in `hosts.toml`.
 
 The remote machine needs sshd reachable from `tailscale0`, and `python3` for `sqlite`.
+The printed block is written for Linux (`useradd`, `getent`, the `adm` and
+`systemd-journal` groups); other systems are not tested.
 Without passwordless sudo for the requested command, `tsconnect` stops with an error
 instead of asking for a password.
 

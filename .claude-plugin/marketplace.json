@@ -1,12 +1,12 @@
 {
   "name": "tsconnect",
   "owner": { "name": "downlevel" },
-  "description": "tsconnect: let Claude reach your home machines over Tailscale, safely.",
+  "description": "tsconnect: let Claude reach your Linux machines over Tailscale, safely.",
   "plugins": [
     {
       "name": "tsconnect",
       "source": "./",
-      "description": "Let Claude reach the machines in your Tailscale network (Raspberry Pi, NAS, home servers) over SSH, within the limits you set on each one."
+      "description": "Let Claude reach any Linux machine in your Tailscale network (cloud servers, workstations, home servers, Raspberry Pi) over SSH, within the limits you set on each one."
     }
   ]
 }

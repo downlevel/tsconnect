@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>tsconnect — Let Claude reach your home machines, safely</title>
-<meta name="description" content="tsconnect is a Claude Code skill that lets Claude reach your Raspberry Pi, NAS and home servers over Tailscale: check them, read logs and configuration, copy databases to analyze. You decide what it may do on each machine, and it asks before changing anything. Free, open source.">
+<title>tsconnect — Let Claude reach your Linux machines, safely</title>
+<meta name="description" content="tsconnect is a Claude Code skill that lets Claude reach any Linux machine in your Tailscale network, from cloud servers to a Raspberry Pi: check them, read logs and configuration, copy databases to analyze. You decide what it may do on each machine, and it asks before changing anything. Free, open source.">
 <link rel="canonical" href="https://downlevel.github.io/tsconnect/">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -13,8 +13,8 @@
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="tsconnect">
-<meta property="og:title" content="tsconnect — Let Claude reach your home machines, safely">
-<meta property="og:description" content="A Claude Code skill: ask Claude to check your Raspberry Pi, NAS or home server, read its logs, analyze its database. Over Tailscale, with the permissions you choose, asking before any change.">
+<meta property="og:title" content="tsconnect — Let Claude reach your Linux machines, safely">
+<meta property="og:description" content="A Claude Code skill: ask Claude to check any Linux machine in your tailnet, read its logs, analyze its database. Over Tailscale, with the permissions you choose, asking before any change.">
 <meta property="og:url" content="https://downlevel.github.io/tsconnect/">
 <meta property="og:image" content="https://downlevel.github.io/tsconnect/og.png">
 <meta property="og:image:width" content="1200">
@@ -272,21 +272,21 @@
   <section class="hero sky">
     <div class="wrap">
       <div class="hero-text">
-        <h1>Let Claude work on your home machines, safely</h1>
-        <p class="hero-lead">tsconnect gives Claude access to your Raspberry Pi, NAS and home servers through your Tailscale network. Ask in plain words. You decide what it may do on each machine, and it asks before changing anything.</p>
+        <h1>Let Claude work on your Linux machines, safely</h1>
+        <p class="hero-lead">tsconnect gives Claude access to any Linux machine in your Tailscale network: cloud servers, workstations, home servers, a Raspberry Pi. Ask in plain words. You decide what it may do on each machine, and it asks before changing anything.</p>
         <div class="command on-dark">
           <code id="install-command">claude plugin install tsconnect <span class="nb">--marketplace</span> downlevel/tsconnect</code>
           <button class="button" type="button" id="copy" hidden>Copy</button>
         </div>
         <p class="hero-note">Claude Code skill and standalone CLI. Free, <a href="https://github.com/downlevel/tsconnect">open source on GitHub</a> (MIT), Python standard library only.</p>
       </div>
-      <div class="rail" role="img" aria-label="Three keys hanging from a rail, each with a tag: raspberry with no sudo, homeserver with limited sudo, nas with full sudo">
+      <div class="rail" role="img" aria-label="Three keys hanging from a rail, each with a tag: prod-vps with no sudo, homeserver with limited sudo, raspberry with full sudo">
         <div class="hang is-none" style="--drop: 64px; --key: 13deg; --tag: -3deg">
           <div class="hang-body">
             <svg class="key" viewBox="0 0 80 330"><use href="#key"/></svg>
             <div class="ring"></div>
             <div class="tag"><div class="label">
-              <div class="label-name">raspberry</div>
+              <div class="label-name">prod-vps</div>
               <div class="label-text">Look, don’t touch</div>
               <div class="label-sudo">sudo: none</div>
             </div></div>
@@ -308,7 +308,7 @@
             <svg class="key" viewBox="0 0 80 330"><use href="#key"/></svg>
             <div class="ring"></div>
             <div class="tag"><div class="label">
-              <div class="label-name">nas</div>
+              <div class="label-name">raspberry</div>
               <div class="label-text">Administrator</div>
               <div class="label-sudo">sudo: full</div>
             </div></div>
@@ -326,7 +326,7 @@
       </div>
       <div class="asks">
         <div class="ask">
-          <h3>“Is everything OK on the NAS?”</h3>
+          <h3>“Is everything OK on the production server?”</h3>
           <p>Disk space, load, failed services, recent errors in the journal.</p>
         </div>
         <div class="ask">
@@ -338,7 +338,7 @@
           <p>Pulls a consistent copy of the SQLite database, opens it read-only and answers your question.</p>
         </div>
         <div class="ask">
-          <h3>“Is the firewall on the Pi set up right?”</h3>
+          <h3>“Is the firewall on the new VPS set up right?”</h3>
           <p>Reads the firewall rules and open ports, and points out anything unexpected.</p>
         </div>
         <div class="ask">
@@ -417,7 +417,7 @@ tsconnect run homeserver -- systemctl is-active myapp
     <div class="wrap stack">
       <div class="intro">
         <h2>Two locks, not one</h2>
-        <p class="lead">Giving an AI agent a way into your home network deserves care. tsconnect sets the limits in two places: rules Claude follows, and permissions the machines themselves enforce.</p>
+        <p class="lead">Giving an AI agent a way into your network deserves care. tsconnect sets the limits in two places: rules Claude follows, and permissions the machines themselves enforce.</p>
       </div>
       <div class="flow">
         <div class="step">
@@ -540,7 +540,7 @@ Default: deny (incoming), allow (outgoing), disabled (routed)</div>
         </div></li>
         <li><div>
           <h3>Add your first machine</h3>
-          <p>Ask Claude “add my raspberry to tsconnect”: it will ask what the machine is for and how much access to give. Or do it yourself, then paste the printed block on the machine:</p>
+          <p>Ask Claude “add my new server to tsconnect”: it will ask what the machine is for and how much access to give. Or do it yourself, then paste the printed block on the machine:</p>
           <pre>tsconnect add homeserver <span class="nb">--purpose</span> "Home server" <span class="nb">--ports</span> 8443 \
   <span class="nb">--allow</span> "/usr/sbin/ufw status verbose" \
   <span class="nb">--sqlite-db</span> /var/lib/myapp/app.db <span class="nb">--sqlite-owner</span> myapp</pre>
@@ -608,7 +608,7 @@ Default: deny (incoming), allow (outgoing), disabled (routed)</div>
       </div>
       <div class="questions">
         <details>
-          <summary>Is it safe to give Claude access to my home machines?</summary>
+          <summary>Is it safe to give Claude access to my machines?</summary>
           <p>As safe as the permissions you grant. By default Claude can only read what a normal user reads. Anything beyond that is an explicit sudo rule on that machine, which the machine enforces, not the agent. On top of that, the skill makes Claude ask before any change and forbids workarounds. Start with the default level and widen it only where you need to.</p>
         </details>
         <details>
@@ -621,11 +621,11 @@ Default: deny (incoming), allow (outgoing), disabled (routed)</div>
         </details>
         <details>
           <summary>Why not just use Tailscale SSH?</summary>
-          <p>Tailscale SSH is great for people. In <code>check</code> mode it asks for a browser login, which blocks an agent; without it, access is governed by tailnet-wide rules. tsconnect uses plain sshd with a dedicated key, so it works on any machine, never waits for a human, and each machine’s own sudoers decides what is allowed.</p>
+          <p>Tailscale SSH is great for people. In <code>check</code> mode it asks for a browser login, which blocks an agent; without it, access is governed by tailnet-wide rules. tsconnect uses plain sshd with a dedicated key, so it works on any Linux machine running sshd, never waits for a human, and each machine’s own sudoers decides what is allowed.</p>
         </details>
         <details>
           <summary>Does it need anything installed on the remote machines?</summary>
-          <p>Only sshd, Tailscale and a user. <code>python3</code> is needed for database copies, and <code><span class="nb">tsconnect-watch</span></code> only if you want live mode. No agent or daemon runs there.</p>
+          <p>Only sshd, Tailscale and a user, on Linux: other systems are not tested. <code>python3</code> is needed for database copies, and <code><span class="nb">tsconnect-watch</span></code> only if you want live mode. No agent or daemon runs there.</p>
         </details>
         <details>
           <summary>Can I use it without Claude?</summary>
