@@ -22,7 +22,7 @@ Once a machine is registered, you talk about it by name:
 
 - *"Is everything OK on the production server?"*: disk space, load, failed services, recent errors.
 - *"Why did myapp crash last night?"*: service status and logs around that time.
-- *"Get the database from the Pi and tell me how many expenses I added this month."*:
+- *"Get a copy of myapp's database and check if last night's import went through."*:
   a consistent copy, opened read-only, deleted afterwards.
 - *"Is the firewall on the new VPS set up right?"*, *"Is the certificate on port 8443 about
   to expire?"*
